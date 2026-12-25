@@ -95,7 +95,7 @@ Pedido do usuário após a análise do projeto: tirar becos sem saída da derrot
 - **Faixa de vitória:** soma só o ouro da tentativa e mostra capítulo e fase, em vez do ID interno. Não anuncia próxima fase em treino.
 - **Álbum:** botão em Configurações, ao lado de COMO JOGAR.
 - **Janela do .exe:** interface em 9:16 centralizada, com faixas escuras nas laterais (`WindowAspectGuard.cs`). Android não muda.
-- **Verificação:** 109 checks de domínio, compilação com stubs e contra as DLLs reais do 6000.6.6f1, sem erros. **Pendente:** Play Mode, capturas e novo .exe, porque a licença Personal venceu e o Hub está sem login. `UiVisualReview` já cobre o fluxo novo de derrota; `DW_UI_REVIEW_SIZE=1600x900` captura a janela larga.
+- **Verificação:** 109 checks de domínio, compilação com stubs e contra as DLLs reais do 6000.6.6f1, sem erros. Em Play Mode, com perfil de revisão, passaram: consolação creditada, contagem suspensa com a Oficina aberta por 11 s, saída para treino, treino sem consolação, AUTO mantido desligado e reinício automático em 10 s. Capturas em 540x960 e 1600x900 (`DW_UI_REVIEW_SIZE`). O .exe foi gerado, mas não foi jogado. **Não testado:** clique real nos botões, AUTO após reabrir, faixa de vitória numa vitória real, troca agendada de broca e Android.
 
 ## Build Windows
 Menu **Dig & Wonder → Build Windows (.exe)** ou linha de comando:

@@ -28,8 +28,8 @@ namespace DigAndWonder.Editor
                 var asm=typeof(UnityEditor.Editor).Assembly;
                 var sizesType=asm.GetType("UnityEditor.GameViewSizes");
                 object sizes=sizesType.BaseType.GetProperty("instance",BindingFlags.Public|BindingFlags.Static|BindingFlags.FlattenHierarchy).GetValue(null);
-                var groupType=asm.GetType("UnityEditor.GameViewSizeGroupType");
-                object group=sizesType.GetMethod("GetGroup").Invoke(sizes,new[]{Enum.Parse(groupType,"Android")});
+                // O grupo precisa ser o da plataforma aberta, senão o tamanho é ignorado.
+                object group=sizesType.GetMethod("GetGroup").Invoke(sizes,new[]{sizesType.GetProperty("currentGroupType").GetValue(sizes)});
                 var sizeType=asm.GetType("UnityEditor.GameViewSize");
                 var modeType=asm.GetType("UnityEditor.GameViewSizeType");
                 object size=Activator.CreateInstance(sizeType,new[]{Enum.Parse(modeType,"FixedResolution"),(object)Dimension(0,540),Dimension(1,960),"DW portrait review"});

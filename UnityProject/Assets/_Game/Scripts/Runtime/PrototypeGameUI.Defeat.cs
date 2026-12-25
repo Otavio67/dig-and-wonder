@@ -56,7 +56,8 @@ namespace DigAndWonder
                 MakeLabel("Stat name",stat,names[i],22,Gold,new Vector2(.45f,.58f),new Vector2(.94f,.82f),TextAlignmentOptions.Left);
                 MakeLabel("Stat value",stat,values[i],46,Cream,new Vector2(.45f,.18f),new Vector2(.94f,.57f),TextAlignmentOptions.Left);
             }
-            defeatAdvice=MakeLabel("Defeat advice",card,"",26,Cream,new Vector2(.08f,.365f),new Vector2(.92f,.455f),TextAlignmentOptions.Center);
+            DefeatPlate(card,.15f,.368f,.85f,.452f);
+            defeatAdvice=MakeLabel("Defeat advice",card,"",26,Cream,new Vector2(.17f,.372f),new Vector2(.83f,.448f),TextAlignmentOptions.Center);
             RefreshDefeatAdvice();
             RectTransform revive=MakeArtActionButton("Continue with ad",card,"CONTINUAR\nAnúncio em breve",25,.07f,.24f,.49f,.355f,()=>{},"hud_panel");
             revive.GetComponent<Button>().interactable=false;
@@ -67,7 +68,8 @@ namespace DigAndWonder
             DefeatOption(card,"TROCAR\nBROCA",.36f,()=>OpenWorkshopFromDefeat(3),driver.Profile.Characters.Count>1);
             bool canReturn=run.IsTraining && driver.Profile.HighestClearedStage<driver.Economy.MaximumStage;
             DefeatOption(card,canReturn?"VOLTAR À\nCAMPANHA":"TREINAR",.65f,()=>LeaveDefeat(canReturn?driver.TryReturnToCampaign():driver.TryStartTraining()),canReturn || driver.Profile.HighestClearedStage>0);
-            defeatCountdown=MakeLabel("Defeat timer",card,"",24,Gold,new Vector2(.08f,.03f),new Vector2(.92f,.11f),TextAlignmentOptions.Center);
+            DefeatPlate(card,.17f,.045f,.83f,.10f);
+            defeatCountdown=MakeLabel("Defeat timer",card,"",24,Gold,new Vector2(.18f,.047f),new Vector2(.82f,.098f),TextAlignmentOptions.Center);
             UiTypography.Normalize(defeatPopup, hudFont, labelFont);
             UiPressFeedback.AttachAll(defeatPopup);
             defeatPopup.SetAsLastSibling();
@@ -89,8 +91,13 @@ namespace DigAndWonder
         private void RefreshDefeatAdvice()
         {
             defeatAdviceGold=driver.Profile.Gold;
-            defeatAdvice.text=GameplayHudModel.DefeatAdvice(driver.Simulation);
+            // Uma frase por linha, para não encostar nas ferragens do fundo.
+            defeatAdvice.text=GameplayHudModel.DefeatAdvice(driver.Simulation).Replace(". ",".\n");
         }
+
+        /// <summary>Fundo escuro que mantém o texto legível sobre o cenário ilustrado.</summary>
+        private void DefeatPlate(RectTransform card,float left,float bottom,float right,float top)
+            => MakeArtPanel("Defeat plate",card,new Color(.025f,.07f,.12f,.92f),"hud_panel",left,bottom,right,top);
 
         private void DefeatOption(RectTransform card,string text,float left,UnityEngine.Events.UnityAction action,bool available)
         {
