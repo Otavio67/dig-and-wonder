@@ -196,3 +196,18 @@ Para conferir no PC com licença ativa:
 7. Confira paginadores, textos longos, área segura e retorno do menu em retrato pequeno. No Android, validar toque, pausa/retomada, armazenamento e uso de memória/CPU/GPU.
 
 **Limites:** nenhum teste de jogador real, gravação de runtime ou revisão visual desta interface nova foi possível no Unity. O gráfico é de dados, não imagem do jogo. Não há alegação de FPS Android. O APK local antigo e o smoke test anterior de 10 s não validam este balanceamento. XP offline, anúncios, compras reais, equipamentos colecionáveis, novos personagens jogáveis e conteúdo posterior ao marco continuam pendentes; a estrutura atual não implementa esses sistemas por tabela.
+
+## Ouro de consolação (25/12/2026)
+Perder na campanha paga 5x o ouro comum da fase (`EconomyProgression.DefeatGoldMultiplier`). Treino não paga. Motivo: a fase de chefe não rendia nada sem vitória, e quem não treinava parava na fase 60.
+
+Simulação com o código real, 10 sementes por perfil:
+
+| Perfil | Chegam à fase 100 | Tempo mediano |
+|---|---|---|
+| Compra racional, sem treino | 10/10 | 64 min |
+| Compra a mais barata, sem treino | 10/10 | 75 min |
+| Compra aleatória, sem treino | 10/10 | 78 min |
+| Compra racional, com treino | 10/10 | 60 min |
+| Compra aleatória, com treino | 10/10 | 70 min |
+
+Perder de propósito, sem atacar, rende de 23% a 32% do ouro por minuto de treinar a fase anterior (medido nas fases 40, 50 e 60). São jogadores simulados, não pessoas.

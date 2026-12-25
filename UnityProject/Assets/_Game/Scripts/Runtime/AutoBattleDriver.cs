@@ -39,6 +39,9 @@ namespace DigAndWonder
         private bool saveRequested;
         private bool applicationPaused;
         private bool menuPaused;
+        private const string AutoAttackKey = "dw.autoAttack";
+        /// <summary>Broca escolhida durante uma tentativa; entra em campo na próxima. Não é salva.</summary>
+        public string QueuedCharacterId { get; private set; }
         private readonly System.Collections.Generic.Dictionary<string, CharacterDefinition> characterCatalog =
             new System.Collections.Generic.Dictionary<string, CharacterDefinition>(StringComparer.Ordinal);
         private readonly System.Collections.Generic.Dictionary<string, CharacterExperienceRules> characterExperienceRules =
@@ -124,6 +127,11 @@ namespace DigAndWonder
             if (Simulation != null) loadedProfile = Simulation.Profile;
             if (loadedProfile == null) loadedProfile = CreateProfile();
             loadedProfile.ActiveRun = null;
+            if (QueuedCharacterId != null)
+            {
+                CharacterProgression.TryEquip(loadedProfile, QueuedCharacterId);
+                QueuedCharacterId = null;
+            }
             CreateSimulation(loadedProfile);
             SaveNow();
         }
@@ -144,9 +152,7 @@ namespace DigAndWonder
             // Confirmar a vitória no disco antes de substituir a tentativa por outra fase.
             SaveNow();
             if (IsSaveBlocked) return false;
-            bool autoAttack = Simulation.AutoAttackEnabled;
             StartNewGame();
-            if (Simulation != null) Simulation.AutoAttackEnabled = autoAttack;
             return IsReady && Simulation != null && Simulation.IsActive;
         }
 
@@ -187,6 +193,8 @@ namespace DigAndWonder
                 return;
             }
             Simulation.EventRaised += OnSimulationEvent;
+            // A escolha do jogador vale para toda tentativa nova ou retomada, inclusive após reabrir o app.
+            Simulation.AutoAttackEnabled = PlayerPrefs.GetFloat(AutoAttackKey, 1f) > 0f;
             accumulator = 0f;
             saveTimer = 0f;
             if (profile.Characters.Count != characterCount) SaveNow();
@@ -277,6 +285,8 @@ namespace DigAndWonder
         public void SetAutoAttackEnabled(bool enabled)
         {
             if (Simulation != null) Simulation.AutoAttackEnabled = enabled;
+            PlayerPrefs.SetFloat(AutoAttackKey, enabled ? 1f : 0f);
+            PlayerPrefs.Save();
         }
 
         public bool TryActivateSpecial()
@@ -364,12 +374,22 @@ namespace DigAndWonder
             return unlocked;
         }
 
+        /// <summary>Durante uma tentativa ativa, agenda a troca para a próxima fase ou reinício.</summary>
+        public bool TryQueueCharacter(string characterId)
+        {
+            if (!IsReady || applicationPaused || Simulation == null || !Simulation.IsActive ||
+                CharacterProgression.Find(Profile, characterId) == null) return false;
+            QueuedCharacterId = characterId == Profile.EquippedCharacterId ? null : characterId;
+            return true;
+        }
+
         public bool TryEquipCharacter(string characterId)
         {
             if (!IsReady || applicationPaused || string.IsNullOrWhiteSpace(characterId) || !characterCatalog.ContainsKey(characterId)) return false;
             bool equipped = CharacterProgression.TryEquip(Profile, characterId);
             if (equipped)
             {
+                QueuedCharacterId = null;
                 SaveNow();
                 CombatEventRaised?.Invoke(new CombatEvent(CombatEventType.CharacterEquipped, text: characterId));
             }

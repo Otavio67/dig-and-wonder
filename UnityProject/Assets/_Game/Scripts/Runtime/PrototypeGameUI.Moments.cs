@@ -148,14 +148,13 @@ namespace DigAndWonder
             bannerRoot.gameObject.SetActive(false);
         }
 
+        private static string ShortStageName(int stage) => "Capítulo " + ((stage - 1) / 10 + 1) + ", fase " + ((stage - 1) % 10 + 1);
+
         /// <summary>Recebe os eventos reais da simulação e decide qual faixa mostrar.</summary>
         private void HandleMomentEvent(CombatEvent e)
         {
             switch (e.Type)
             {
-                case CombatEventType.RunStarted:
-                    stageGoldEarned = 0;
-                    break;
                 case CombatEventType.GoldAwarded:
                     stageGoldEarned += Mathf.CeilToInt(e.Amount);
                     break;
@@ -170,8 +169,10 @@ namespace DigAndWonder
                     pendingUnlockTint = reward == null ? Color.white : new Color(reward.TintR, reward.TintG, reward.TintB);
                     break;
                 case CombatEventType.StageCleared:
-                    string next = string.IsNullOrEmpty(e.Text) ? "" : "  •  Próxima: " + e.Text;
+                    string next = driver.CanContinueCampaign ? "  •  Próxima: " + ShortStageName(driver.Profile.CampaignStage) : "";
                     QueueBanner("FASE CONCLUÍDA!", (stageGoldEarned > 0 ? "+" + GameplayHudModel.Number(stageGoldEarned) + " ouro" : "Vitória") + next, Gold, 1.5f, SpriteFor("coin"));
+                    // RunStarted nasce no construtor, antes da assinatura dos eventos: o contador fecha com a própria tentativa.
+                    stageGoldEarned = 0;
                     if (!string.IsNullOrEmpty(pendingUnlockName))
                     {
                         QueueBanner("NOVA BROCA!", pendingUnlockName + " liberada. Equipe na Oficina → Brocas.", Cyan, 2.4f,
@@ -180,6 +181,7 @@ namespace DigAndWonder
                     }
                     break;
                 case CombatEventType.PlayerDefeated:
+                    stageGoldEarned = 0;
                     ClearBanners();
                     break;
             }

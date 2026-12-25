@@ -52,7 +52,11 @@ namespace DigAndWonder
             scaler.matchWidthOrHeight = 0.5f;
 
             var safeArea = new GameObject("Safe Area", typeof(RectTransform));
-            safeArea.transform.SetParent(canvas.transform, false);
+            Transform uiRoot = canvas.transform;
+#if UNITY_STANDALONE || UNITY_EDITOR
+            uiRoot = WindowAspectGuard.Install(canvasObject, scaler);
+#endif
+            safeArea.transform.SetParent(uiRoot, false);
             safeArea.AddComponent<SafeAreaFitter>();
 
             // O menu desenha o loading antes de preparar driver, HUD e pools.

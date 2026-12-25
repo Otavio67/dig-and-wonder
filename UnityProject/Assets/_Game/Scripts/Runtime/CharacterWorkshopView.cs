@@ -368,11 +368,14 @@ namespace DigAndWonder
         private void EquipGarageCharacter()
         {
             CharacterCombatData definition = driver.CharacterCatalog[garageIndex];
-            bool equipped = driver.TryEquipCharacter(definition.Id);
+            bool queued = driver.TryQueueCharacter(definition.Id);
+            bool equipped = !queued && driver.TryEquipCharacter(definition.Id);
             Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError : equipped
+            status.text = driver.IsSaveBlocked ? driver.LastSaveError
+                : queued ? definition.DisplayName + " entra em campo na próxima fase ou ao reiniciar."
+                : equipped
                 ? definition.DisplayName + " equipada. XP e poderes anteriores preservados."
-                : "Vença a fase indicada e termine a tentativa atual para trocar.";
+                : "Vença a fase indicada para liberar esta broca.";
         }
 
         private void SelectTab(int index)
@@ -467,8 +470,8 @@ namespace DigAndWonder
                 garageImage.color = CharacterColor(option);
                 garageDetails.text = option.DisplayName + "\n" + (owns ? "NÍVEL " + CharacterProgression.GetLevel(progress, option.Experience).Level : "VENÇA A FASE " + option.UnlockStage) +
                     " • ATQ BASE x" + Number(option.AttackMultiplier) + "\n" + option.Description;
-                garagePrice.text = !owns ? "BLOQUEADA • FASE " + option.UnlockStage : selected ? "EQUIPADA" : active ? "TROCA ENTRE TENTATIVAS" : "EQUIPAR";
-                garageEquip.interactable = driver.IsReady && owns && !selected && !active;
+                garagePrice.text = !owns ? "BLOQUEADA • FASE " + option.UnlockStage : selected ? "EQUIPADA" : driver.QueuedCharacterId == option.Id ? "ENTRA NA PRÓXIMA FASE" : active ? "USAR NA PRÓXIMA FASE" : "EQUIPAR";
+                garageEquip.interactable = driver.IsReady && owns && !selected && driver.QueuedCharacterId != option.Id;
                 RefreshArsenal();
             }
             float specialDamage = balance.specialAbility.damage * driver.CurrentStats.AttackDamage / balance.drillAttackDamage *

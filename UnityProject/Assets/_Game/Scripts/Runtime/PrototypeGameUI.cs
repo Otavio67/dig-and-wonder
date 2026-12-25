@@ -1449,7 +1449,7 @@ namespace DigAndWonder
                 case CombatEventType.UpgradePurchased: statusLabel.text = "MELHORIA COMPRADA — PROGRESSO SALVO"; break;
                 case CombatEventType.ChestAwarded: combatLog.text = "BAÚ DE FASE ENCONTRADO!"; break;
                 case CombatEventType.PlayerDefeated: currentTab = "MINA"; statusLabel.text = ""; OpenDefeatPopup(); break;
-                case CombatEventType.StageCleared: statusLabel.text = "FASE CONCLUÍDA! PRÓXIMA: " + e.Text; break;
+                case CombatEventType.StageCleared: statusLabel.text = "FASE CONCLUÍDA!"; break;
             }
             if (e.Type == CombatEventType.DrillAttack)
             {

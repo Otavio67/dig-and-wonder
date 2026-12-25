@@ -86,6 +86,17 @@ O usuário comparou o HUD do jogo com o mock aprovado (`Resources/Art/UI/hud-app
 - **Cenário e topo:** a vida da broca ganhou barra emoldurada com reflexo, as barras de inimigos também ganharam reflexo e o retrato mostra o selo NV. da broca. A faixa de status subiu para não ser cortada pelo painel.
 - **Ainda diferente do v8:** placa da fase com trilha de ondas (bolinhas e caveira), números de vida acima dos inimigos e abas Pets/Baús (fora do escopo atual).
 
+## Pacote 1 — Destravar (25/12/2026)
+Pedido do usuário após a análise do projeto: tirar becos sem saída da derrota e corrigir erros pequenos.
+- **Derrota:** o popup ganhou MELHORAR, TROCAR BROCA e TREINAR. Em treino, o último vira VOLTAR À CAMPANHA. O botão MORRER virou TENTAR DE NOVO. Abrir a Oficina cancela a contagem de 10 s; sem toque, o reinício automático continua. O texto mostra o ouro recebido e uma melhoria que já cabe no bolso.
+- **Ouro de consolação:** regra e números em `ECONOMIA-MIDGAME.md`.
+- **Troca de broca:** durante a luta, a Oficina agenda a broca para a próxima fase ou reinício. O agendamento não é salvo.
+- **AUTO:** a escolha fica em PlayerPrefs (`dw.autoAttack`) e vale após derrota, treino e reabertura.
+- **Faixa de vitória:** soma só o ouro da tentativa e mostra capítulo e fase, em vez do ID interno. Não anuncia próxima fase em treino.
+- **Álbum:** botão em Configurações, ao lado de COMO JOGAR.
+- **Janela do .exe:** interface em 9:16 centralizada, com faixas escuras nas laterais (`WindowAspectGuard.cs`). Android não muda.
+- **Verificação:** 109 checks de domínio, compilação com stubs e contra as DLLs reais do 6000.6.6f1, sem erros. **Pendente:** Play Mode, capturas e novo .exe, porque a licença Personal venceu e o Hub está sem login. `UiVisualReview` já cobre o fluxo novo de derrota; `DW_UI_REVIEW_SIZE=1600x900` captura a janela larga.
+
 ## Build Windows
 Menu **Dig & Wonder → Build Windows (.exe)** ou linha de comando:
 

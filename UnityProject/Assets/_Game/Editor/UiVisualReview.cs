@@ -32,7 +32,7 @@ namespace DigAndWonder.Editor
                 object group=sizesType.GetMethod("GetGroup").Invoke(sizes,new[]{Enum.Parse(groupType,"Android")});
                 var sizeType=asm.GetType("UnityEditor.GameViewSize");
                 var modeType=asm.GetType("UnityEditor.GameViewSizeType");
-                object size=Activator.CreateInstance(sizeType,new[]{Enum.Parse(modeType,"FixedResolution"),(object)540,960,"DW portrait review"});
+                object size=Activator.CreateInstance(sizeType,new[]{Enum.Parse(modeType,"FixedResolution"),(object)Dimension(0,540),Dimension(1,960),"DW portrait review"});
                 group.GetType().GetMethod("AddCustomSize").Invoke(group,new[]{size});
                 int count=(int)group.GetType().GetMethod("GetTotalCount").Invoke(group,null);
                 viewType.GetProperty("selectedSizeIndex",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).SetValue(view,count-1);
@@ -40,6 +40,25 @@ namespace DigAndWonder.Editor
             catch(Exception e){Debug.LogWarning("[UIReview] GameView size: "+e.Message);}
             EditorApplication.isPlaying=true;Attach();
         }
+        // DW_UI_REVIEW_SIZE=1600x900 confere a janela larga do Windows.
+        static int Dimension(int index,int fallback)
+        {
+            string[] parts=(Environment.GetEnvironmentVariable("DW_UI_REVIEW_SIZE")??"").Split('x');
+            return parts.Length==2 && int.TryParse(parts[index],out int value) && value>0?value:fallback;
+        }
+        /// <summary>Derrota pelo caminho real da simulação (golpe, consolação, eventos), só em perfil de revisão.</summary>
+        static void Defeat(AutoBattleDriver driver,bool grantProgress)
+        {
+            if(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DW_UI_REVIEW_SAVE")))throw new Exception("A derrota de teste exige DW_UI_REVIEW_SAVE.");
+            var sim=driver.Simulation;
+            if(grantProgress)driver.Profile.HighestClearedStage=Math.Max(10,driver.Profile.HighestClearedStage);
+            for(int i=0;i<400 && sim.Enemies.Count==0;i++)sim.Step(.05f);
+            var hits=(System.Collections.Generic.List<PendingHitSnapshot>)sim.GetType().GetField("pendingHits",Private).GetValue(sim);
+            hits.Add(new PendingHitSnapshot{SourceEntityId=sim.Enemies[0].Id,Damage=1000000,TargetsPlayer=true});
+            sim.Step(.05f);
+            if(!sim.Run.IsPlayerDefeated)throw new Exception("Golpe de teste não derrotou a broca");
+        }
+        static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
         static void Shot(string folder,string file){int s;ScreenCapture.CaptureScreenshot(Path.Combine(folder,file),int.TryParse(Environment.GetEnvironmentVariable("DW_UI_REVIEW_SUPERSIZE"),out s)&&s>1?s:1);}
         static void Call(PrototypeGameUI ui,string name,params object[] args)=>typeof(PrototypeGameUI).GetMethod(name,Private).Invoke(ui,args);
         static object Call2(PrototypeGameUI ui,string name,params object[] args)=>typeof(PrototypeGameUI).GetMethod(name,Private).Invoke(ui,args);
@@ -108,10 +127,36 @@ namespace DigAndWonder.Editor
                 else if(step==8)
                 {
                     var driver=UnityEngine.Object.FindFirstObjectByType<AutoBattleDriver>();
-                    driver.Simulation.Run.IsPlayerDefeated=true;driver.Simulation.Run.PlayerHealth=0;
-                    Call(ui,"OpenDefeatPopup");
+                    driver.SetAutoAttackEnabled(false);
+                    int gold=driver.Profile.Gold;
+                    Defeat(driver,true);
+                    Require(driver.Simulation.LastDefeatGold>0 && driver.Profile.Gold>=gold+driver.Simulation.LastDefeatGold,"Consolação não creditada");
                 }
-                else if(step==9){Shot(folder,"derrota.png");next=EditorApplication.timeSinceStartup+11;SessionState.SetInt(Key+"step",10);return;}
+                else if(step==9){Shot(folder,"derrota.png");SessionState.SetInt(Key+"step",60);next=EditorApplication.timeSinceStartup+1;return;}
+                else if(step>=60 && step<=65)
+                {
+                    var driver=UnityEngine.Object.FindFirstObjectByType<AutoBattleDriver>();
+                    var popup=(Component)typeof(PrototypeGameUI).GetField("defeatPopup",Private).GetValue(ui);
+                    // Oficina aberta por mais tempo que a contagem: o popup precisa esperar o jogador.
+                    if(step==60){Call(ui,"OpenWorkshopFromDefeat",3);SessionState.SetInt(Key+"step",61);next=EditorApplication.timeSinceStartup+11;return;}
+                    if(step==61){Shot(folder,"derrota-brocas.png");}
+                    if(step==62){Call(ui,"CloseProgression");}
+                    if(step==63)
+                    {
+                        Require(driver.Simulation.Run.IsPlayerDefeated && popup.gameObject.activeInHierarchy,"Popup de derrota sumiu ao voltar da Oficina");
+                        Shot(folder,"derrota-volta.png");
+                    }
+                    if(step==64)
+                    {
+                        Call(ui,"LeaveDefeat",driver.TryStartTraining());
+                        Require(driver.Simulation.IsActive && driver.Simulation.Run.IsTraining && !popup.gameObject.activeSelf,"Treinar não saiu da derrota");
+                        Require(!driver.Simulation.AutoAttackEnabled,"AUTO religou sozinho");
+                        driver.SetAutoAttackEnabled(true);
+                        Defeat(driver,false);
+                        Require(driver.Simulation.LastDefeatGold==0,"Treino pagou consolação");
+                    }
+                    if(step==65){Shot(folder,"derrota-treino.png");SessionState.SetInt(Key+"step",10);next=EditorApplication.timeSinceStartup+11;return;}
+                }
                 else if(step==10)
                 {
                     var driver=UnityEngine.Object.FindFirstObjectByType<AutoBattleDriver>();

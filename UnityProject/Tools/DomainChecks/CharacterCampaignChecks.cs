@@ -10,6 +10,7 @@ internal static class CharacterCampaignChecks
         yield return ("campanha: broca nova vem zerada e duplicata conserva XP e poderes", MilestonesKeepIndividualProgress);
         yield return ("campanha: chefe concede broca e recompensa antes dos eventos/save", BossUnlockIsAtomic);
         yield return ("campanha: entrar ou perder na fase 10 não concede broca", DefeatDoesNotUnlock);
+        yield return ("derrota: campanha paga consolação uma vez e treino não paga", DefeatPaysConsolation);
         yield return ("campanha: perfis anteriores recebem marcos vencidos sem reset", ReconcileExistingCampaign);
         yield return ("campanha: nova broca zero tem bases melhores que a anterior nível 10", NewDrillsHaveBetterBases);
         yield return ("campanha: trocas de marco melhoram vida e cadência efetiva modeladas", MilestoneSwapsAreWorthwhile);
@@ -172,6 +173,32 @@ internal static class CharacterCampaignChecks
         save.ActiveRun.PendingHits = new[] { new PendingHitSnapshot { SourceEntityId = 1, Damage = 1000, TargetsPlayer = true } };
         var sim = new IdleCombatSimulation(EconomyChecks.Configuration(), save, "prado_cristalino", 1); Tick(sim, 1);
         Check(sim.Run.IsPlayerDefeated && CharacterProgression.Find(save, "rivet") == null && save.HighestClearedStage == 9, "derrota concedeu recompensa");
+    }
+
+    private static void DefeatPaysConsolation()
+    {
+        foreach (bool training in new[] { false, true })
+        {
+            GameSaveData save = BossFixture(10);
+            save.ActiveRun.IsTraining = training;
+            if (training) save.HighestClearedStage = 10;
+            save.ActiveRun.PendingHits = new[] {
+                new PendingHitSnapshot { SourceEntityId = 1, Damage = 1000, TargetsPlayer = true },
+                new PendingHitSnapshot { SourceEntityId = 1, Damage = 1000, TargetsPlayer = true } };
+            int before = save.Gold, awarded = 0, goldAtDefeat = -1;
+            var config = EconomyChecks.Configuration();
+            var sim = new IdleCombatSimulation(config, save, "prado_cristalino", 1);
+            sim.EventRaised += e =>
+            {
+                if (e.Type == CombatEventType.GoldAwarded) awarded += (int)e.Amount;
+                if (e.Type == CombatEventType.PlayerDefeated) goldAtDefeat = save.Gold;
+            };
+            Tick(sim, 1);
+            int expected = training ? 0 : config.Economy.NormalGold(10) * EconomyProgression.DefeatGoldMultiplier;
+            Check(sim.Run.IsPlayerDefeated, "fixture não perdeu");
+            Check(save.Gold - before == expected && awarded == expected && sim.LastDefeatGold == expected, "consolação incorreta, treino=" + training);
+            Check(goldAtDefeat == save.Gold, "ouro creditado depois do evento de derrota");
+        }
     }
 
     private static void ReconcileExistingCampaign()

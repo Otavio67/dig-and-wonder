@@ -29,6 +29,8 @@ namespace DigAndWonder
         public float PlayerHealth => run.PlayerHealth;
         public int Gold => profile.Gold;
         public string LastClearSummary { get; private set; } = "";
+        /// <summary>Ouro de consolação já creditado nesta derrota; zero em treino.</summary>
+        public int LastDefeatGold { get; private set; }
         public float EnemyMaximumHealth(EnemySnapshot enemy) => EnemyMaximumHealth(enemy.IsBoss) * EnemyArchetypes.Health(enemy.Archetype);
         public bool IsWindingUp(int enemyId) => pendingHits.Any(hit => hit.SourceEntityId == enemyId && hit.TelegraphRemaining > 0);
         public string EnemyLabel(EnemySnapshot enemy) => enemy.IsBoss
@@ -113,6 +115,7 @@ namespace DigAndWonder
             enemies.Clear();
             pendingHits.Clear();
             LastClearSummary = "";
+            LastDefeatGold = 0;
             run = new ActiveRunSnapshot
             {
                 StageId = stage.Id,
@@ -447,6 +450,11 @@ namespace DigAndWonder
                         run.IsPlayerDefeated = true;
                         profile.ActiveRun = null;
                         ClearCombatActions();
+                        // Creditado antes dos eventos: quem salvar ao receber a derrota grava o estado completo.
+                        int goldBefore = profile.Gold;
+                        profile.Gold = EconomyProgression.Credit(profile.Gold, EconomyProgression.DefeatGold(config.Economy, run));
+                        LastDefeatGold = profile.Gold - goldBefore;
+                        if (LastDefeatGold > 0) Emit(CombatEventType.GoldAwarded, hit.SourceEntityId, LastDefeatGold, "Ouro de consolação");
                         Emit(CombatEventType.PlayerDefeated, hit.SourceEntityId, 0f, currentStage.DisplayName);
                         return;
                     }

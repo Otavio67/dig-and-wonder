@@ -193,7 +193,9 @@ namespace DigAndWonder
             TopButton("+", .73f, .70f, .93f, .85f, () => ChangeVolume(.1f));
             TopText("Sua preferência de volume é salva neste aparelho.", .08f, .60f, .92f, .68f, 23);
             TopButton("MEU PERFIL",.09f,.47f,.91f,.58f,()=>OpenTopMenu("perfil-info"));
-            TopButton("COMO JOGAR", .09f, .34f, .91f, .45f, () => { topModal.gameObject.SetActive(false); OpenHelp(); });
+            TopButton("COMO JOGAR", .09f, .34f, .49f, .45f, () => { topModal.gameObject.SetActive(false); OpenHelp(); });
+            // Fecha pelo caminho normal (retoma o cenário) e o álbum volta a pausar o combate no mesmo quadro.
+            TopButton("ÁLBUM", .51f, .34f, .91f, .45f, () => { CloseTopMenu(); OpenAlbum(); });
             TopText("IDIOMA  Português (Brasil)\n\nVERSÃO  " + Application.version + "\n\nID LOCAL  " + localPlayerId, .10f, .09f, .90f, .30f, 24);
         }
 

@@ -309,6 +309,16 @@ namespace DigAndWonder
                 save.CampaignStage == run.CampaignStage + 1 && save.ActiveRun == null;
         }
 
+        /// <summary>Múltiplo do ouro comum pago ao perder na campanha.</summary>
+        public const int DefeatGoldMultiplier = 5;
+
+        /// <summary>
+        /// Ouro de consolação: fases só de chefe não rendem nada antes da vitória, então sem isto repetir não fortalece.
+        /// Treino não paga, e o valor fica abaixo do bônus de vitória (10x).
+        /// </summary>
+        public static long DefeatGold(EconomyRules rules, ActiveRunSnapshot run)
+            => rules == null || run == null || run.IsTraining ? 0 : (long)rules.NormalGold(run.CampaignStage) * DefeatGoldMultiplier;
+
         public static bool TrySelectTrainingStage(GameSaveData save, int stage = 0)
         {
             if (save.HighestClearedStage < 1 || (save.ActiveRun != null && !save.ActiveRun.IsPlayerDefeated && !save.ActiveRun.IsStageCleared)) return false;
