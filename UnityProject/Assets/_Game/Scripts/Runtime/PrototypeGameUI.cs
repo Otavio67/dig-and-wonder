@@ -175,6 +175,7 @@ namespace DigAndWonder
                 var driverObject = new GameObject("Combat Driver");
                 driverObject.transform.SetParent(transform.parent, false);
                 driver = driverObject.AddComponent<AutoBattleDriver>();
+                GameAudio.Install(driverObject, driver);
                 driver.SetMenuPaused(true);
                 if (!driver.IsReady) throw new InvalidOperationException("Driver ou perfil não está pronto. " + driver.LastSaveError);
                 progression = Resources.Load<ProgressionDefinition>("Data/Progression");

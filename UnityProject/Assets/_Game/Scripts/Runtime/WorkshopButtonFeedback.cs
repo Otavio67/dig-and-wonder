@@ -20,7 +20,9 @@ namespace DigAndWonder
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (button != null && button.interactable) MoveFace(-5f);
+            if (button == null || !button.interactable) return;
+            GameAudio.Play(GameSound.Botao);
+            MoveFace(-5f);
         }
 
         public void OnPointerUp(PointerEventData eventData) => MoveFace(0f);

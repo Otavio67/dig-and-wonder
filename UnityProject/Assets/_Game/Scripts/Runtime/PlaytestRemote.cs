@@ -144,6 +144,20 @@ namespace DigAndWonder
                     break;
                 case "ui": Describe(log); break;
                 case "state": State(log); break;
+                case "audio": // audio segundos: conta o que tocou e mede a mistura; 0 mostra o total desde a abertura
+                    var before = Number(words[0]) > 0f ? (int[])GameAudio.PlayCount.Clone() : new int[GameAudio.PlayCount.Length];
+                    var samples = new float[1024];
+                    float peak = 0f; double energy = 0; int read = 0;
+                    for (float end = Time.realtimeSinceStartup + Number(words[0]); Time.realtimeSinceStartup < end;)
+                    {
+                        AudioListener.GetOutputData(samples, 0);
+                        foreach (float v in samples) { peak = Mathf.Max(peak, Mathf.Abs(v)); energy += v * v; }
+                        read += samples.Length;
+                        yield return null;
+                    }
+                    for (int i = 0; i < before.Length; i++) log.Append((GameSound)i + " " + (GameAudio.PlayCount[i] - before[i]) + "  ");
+                    log.AppendLine("motor " + GameAudio.EngineLevel.ToString("0.00", Inv) + "  pico " + peak.ToString("0.00", Inv) + "  rms " + Math.Sqrt(energy / Math.Max(1, read)).ToString("0.000", Inv) + "  volume " + AudioListener.volume.ToString("0.0", Inv));
+                    break;
                 case "size": Screen.SetResolution((int)Number(words[0]), (int)Number(words[1]), false); yield return new WaitForSecondsRealtime(.5f); break;
                 case "errors": log.AppendLine(errors.Count == 0 ? "sem erros ou avisos" : string.Join("\n", errors.Distinct())); break;
                 case "quit": Application.Quit(); break;

@@ -390,6 +390,7 @@ namespace DigAndWonder
         private void OpenChest()
         {
             bool opened = driver.TryOpenChest(out ChestOpening reward);
+            if (opened) GameAudio.Play(GameSound.Bau);
             Refresh();
             SetStatus(opened ? reward.Rarity + ": +" + reward.Gold + " ouro, +" + reward.Crystals + " cristais." : "Você precisa de um baú e uma chave.");
         }

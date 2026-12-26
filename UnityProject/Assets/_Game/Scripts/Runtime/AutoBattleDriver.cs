@@ -374,6 +374,9 @@ namespace DigAndWonder
             if (paused) SaveNow();
         }
 
+        /// <summary>Luta correndo na tela: sem pausa, menu ou tentativa encerrada.</summary>
+        public bool IsFighting => IsReady && !applicationPaused && !menuPaused && Simulation != null && Simulation.IsActive;
+
         public void SetAutoAttackEnabled(bool enabled)
         {
             if (Simulation != null) Simulation.AutoAttackEnabled = enabled;

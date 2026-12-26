@@ -1,0 +1,3327 @@
+{
+ "schema": "sound-effects/1",
+ "title": "Dig and Wonder",
+ "sounds": [
+  {
+   "id": "tiro_a",
+   "category": "impact",
+   "notes": "Martelo pneumático, uma batida",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386306",
+        "offset": 0.072
+       },
+       {
+        "file": "386306",
+        "offset": 0.111
+       },
+       {
+        "file": "386306",
+        "offset": 0.159,
+        "gain_db": 1
+       },
+       {
+        "file": "386306",
+        "offset": 0.211,
+        "gain_db": 1
+       }
+      ]
+     },
+     "start": 0.0,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6500,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "gain_db": -5,
+     "pitch": [
+      [
+       0,
+       170,
+       "exp"
+      ],
+      [
+       0.08,
+       65
+      ]
+     ]
+    }
+   ],
+   "variants": 4,
+   "trim_db": -7,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "tiro_b",
+   "category": "impact",
+   "notes": "Chave de impacto, rajada curta",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "386321",
+        "offset": 0.12
+       },
+       {
+        "file": "386321",
+        "offset": 0.24
+       },
+       {
+        "file": "386321",
+        "offset": 0.36
+       },
+       {
+        "file": "386321",
+        "offset": 0.46
+       }
+      ],
+      "cents": -200
+     },
+     "start": 0.0,
+     "length": 0.13,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.13,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.1,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.1,
+       0
+      ]
+     ],
+     "gain_db": -10,
+     "pitch": [
+      [
+       0,
+       140,
+       "exp"
+      ],
+      [
+       0.08,
+       60
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -7,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "tiro_c",
+   "category": "impact",
+   "notes": "Disparo seco e grave",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "164646",
+      "offset": 0.079,
+      "cents": -250
+     },
+     "start": 0.0,
+     "length": 0.24,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 5000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.14,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.14,
+       0
+      ]
+     ],
+     "gain_db": -10,
+     "pitch": [
+      [
+       0,
+       160,
+       "exp"
+      ],
+      [
+       0.08,
+       55
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -6,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "impacto_a",
+   "category": "impact",
+   "notes": "Pedra e casca quebrando",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "336619",
+        "offset": 0.028
+       },
+       {
+        "file": "336619",
+        "offset": 0.265,
+        "gain_db": 1
+       }
+      ],
+      "cents": -500
+     },
+     "start": 0.0,
+     "length": 0.16,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "gain_db": 2
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": -9,
+     "pitch": [
+      [
+       0,
+       150,
+       "exp"
+      ],
+      [
+       0.08,
+       58
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "noise",
+      "color": "white"
+     },
+     "start": 0.0,
+     "length": 0.008,
+     "env": [
+      [
+       0,
+       1,
+       "db"
+      ],
+      [
+       0.008,
+       0
+      ]
+     ],
+     "gain_db": -10,
+     "filter": {
+      "type": "highpass",
+      "cutoff": 2500.0,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -6,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "impacto_b",
+   "category": "impact",
+   "notes": "Metal batendo em metal, curto",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": [
+       {
+        "file": "244985",
+        "offset": 0.017
+       },
+       {
+        "file": "244985",
+        "offset": 0.351,
+        "gain_db": 3
+       },
+       {
+        "file": "244985",
+        "offset": 0.682,
+        "gain_db": 1
+       },
+       {
+        "file": "244985",
+        "offset": 1.008,
+        "gain_db": 3
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.18,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.18,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 7000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.11,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.11,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "pitch": [
+      [
+       0,
+       140,
+       "exp"
+      ],
+      [
+       0.08,
+       60
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -6,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "critico_a",
+   "category": "impact",
+   "notes": "Martelo na bigorna com estilhaços",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386111",
+      "cents": -250
+     },
+     "start": 0.0,
+     "length": 0.55,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.55,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "422633",
+      "offset": 0.281,
+      "cents": -300
+     },
+     "start": 0.02,
+     "length": 0.34,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.30000000000000004,
+       1,
+       "cos"
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "gain_db": -9
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.24,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "gain_db": -7,
+     "pitch": [
+      [
+       0,
+       150,
+       "exp"
+      ],
+      [
+       0.08,
+       45
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.8,
+     "decay": 0.5,
+     "mix": 0.1
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "trim_db": -1,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "critico_b",
+   "category": "impact",
+   "notes": "Marretada enorme e pedra",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "146257",
+      "offset": 0.003,
+      "cents": -350
+     },
+     "start": 0.0,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "336619",
+      "offset": 0.265,
+      "cents": -900
+     },
+     "start": 0.03,
+     "length": 0.35,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.31,
+       1,
+       "cos"
+      ],
+      [
+       0.35,
+       0
+      ]
+     ],
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.03,
+     "length": 0.3,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "gain_db": -7,
+     "pitch": [
+      [
+       0,
+       130,
+       "exp"
+      ],
+      [
+       0.08,
+       40
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 0.8,
+     "decay": 0.5,
+     "mix": 0.1
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "trim_db": -1,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "especial_a",
+   "category": "impact",
+   "notes": "A broca acelera e explode",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386280",
+      "offset": 0.083
+     },
+     "start": 0.0,
+     "length": 0.75,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.05,
+       0.6
+      ],
+      [
+       0.55,
+       1,
+       "cos"
+      ],
+      [
+       0.75,
+       0
+      ]
+     ],
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "251759",
+      "offset": 0.095
+     },
+     "start": 0.5,
+     "length": 1.3,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       1.3,
+       0
+      ]
+     ],
+     "gain_db": 1
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.5,
+     "length": 0.45,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.45,
+       0
+      ]
+     ],
+     "pitch": [
+      [
+       0,
+       120,
+       "exp"
+      ],
+      [
+       0.08,
+       36
+      ]
+     ],
+     "gain_db": -5
+    },
+    {
+     "source": {
+      "type": "noise",
+      "color": "brown"
+     },
+     "start": 0.5,
+     "length": 0.9,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.01,
+       1,
+       "db"
+      ],
+      [
+       0.9,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 140,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 1.3,
+     "decay": 0.9,
+     "mix": 0.12
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "peak_at": 0.5,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "especial_b",
+   "category": "impact",
+   "notes": "Broca pesada e rajada de explosões",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386279",
+      "offset": 3.05,
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.04,
+       0.7
+      ],
+      [
+       0.5,
+       1,
+       "cos"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185",
+      "cents": 300
+     },
+     "start": 0.4,
+     "length": 0.6,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.6,
+       0
+      ]
+     ],
+     "gain_db": -5
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185"
+     },
+     "start": 0.52,
+     "length": 0.6,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.6,
+       0
+      ]
+     ],
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185",
+      "cents": -400
+     },
+     "start": 0.66,
+     "length": 0.6,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.6,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.66,
+     "length": 0.4,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.4,
+       0
+      ]
+     ],
+     "pitch": [
+      [
+       0,
+       130,
+       "exp"
+      ],
+      [
+       0.08,
+       38
+      ]
+     ],
+     "gain_db": -6
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 1.2,
+     "decay": 0.8,
+     "mix": 0.12
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "derrotado_a",
+   "category": "impact",
+   "notes": "Esmagado: estalo curto e grave",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": [
+       {
+        "file": "232955",
+        "offset": 0.774
+       },
+       {
+        "file": "232955",
+        "offset": 1.222
+       }
+      ],
+      "cents": -250
+     },
+     "start": 0.0,
+     "length": 0.34,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.34,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -7,
+     "pitch": [
+      [
+       0,
+       170,
+       "exp"
+      ],
+      [
+       0.08,
+       50
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -4,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "derrotado_b",
+   "category": "impact",
+   "notes": "Pequena explosão com metal",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185",
+      "cents": 250
+     },
+     "start": 0.0,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "164579",
+        "offset": 0.197
+       },
+       {
+        "file": "164573",
+        "offset": 0.196
+       }
+      ],
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.3,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "gain_db": -8
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.18,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.18,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "pitch": [
+      [
+       0,
+       150,
+       "exp"
+      ],
+      [
+       0.08,
+       50
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 4,
+   "trim_db": -4,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "chefe_a",
+   "category": "impact",
+   "notes": "Explosão longa com correntes caindo",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "251759",
+      "offset": 0.095
+     },
+     "start": 0.0,
+     "length": 1.6,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       1.56,
+       1,
+       "cos"
+      ],
+      [
+       1.6,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "264031"
+     },
+     "start": 0.05,
+     "length": 3.0,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.004,
+       1
+      ],
+      [
+       1.0,
+       1,
+       "cos"
+      ],
+      [
+       3.0,
+       0
+      ]
+     ],
+     "gain_db": -1
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "104003",
+      "offset": 0.25,
+      "cents": -300
+     },
+     "start": 0.35,
+     "length": 1.2,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       1.16,
+       1,
+       "cos"
+      ],
+      [
+       1.2,
+       0
+      ]
+     ],
+     "gain_db": -7
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "pitch": [
+      [
+       0,
+       110,
+       "exp"
+      ],
+      [
+       0.08,
+       32
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "noise",
+      "color": "brown"
+     },
+     "start": 0.0,
+     "length": 2.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.01,
+       1,
+       "db"
+      ],
+      [
+       2.2,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 120,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 1.8,
+     "decay": 1.4,
+     "mix": 0.14
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 2,
+   "trim_db": 2,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "chefe_b",
+   "category": "impact",
+   "notes": "Máquina desabando em três golpes",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "340495",
+      "offset": 0.163,
+      "cents": -600
+     },
+     "start": 0.0,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "gain_db": -4
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "340495",
+      "offset": 0.79,
+      "cents": -800
+     },
+     "start": 0.28,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "340495",
+      "offset": 1.453,
+      "cents": -1000
+     },
+     "start": 0.6,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "gain_db": -1
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185",
+      "cents": 200
+     },
+     "start": 0.0,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -5
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "94185",
+      "cents": -100
+     },
+     "start": 0.28,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -4
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "251759",
+      "offset": 0.095
+     },
+     "start": 0.6,
+     "length": 1.9,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       1.8599999999999999,
+       1,
+       "cos"
+      ],
+      [
+       1.9,
+       0
+      ]
+     ],
+     "gain_db": 2
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.6,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "pitch": [
+      [
+       0,
+       110,
+       "exp"
+      ],
+      [
+       0.08,
+       32
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "noise",
+      "color": "brown"
+     },
+     "start": 0.6,
+     "length": 2.0,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.01,
+       1,
+       "db"
+      ],
+      [
+       2.0,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 120,
+      "q": 0.7071
+     }
+    }
+   ],
+   "chain": {
+    "room": {
+     "size": 1.8,
+     "decay": 1.4,
+     "mix": 0.14
+    },
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 2,
+   "trim_db": 2,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "dano_a",
+   "category": "impact",
+   "notes": "Pancada na lataria",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "209772",
+      "offset": 0.255
+     },
+     "start": 0.0,
+     "length": 0.55,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.55,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 4500,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -9,
+     "pitch": [
+      [
+       0,
+       120,
+       "exp"
+      ],
+      [
+       0.08,
+       45
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "trim_db": -3,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "dano_b",
+   "category": "impact",
+   "notes": "Chapa de aço amassando",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "340495",
+        "offset": 0.163,
+        "gain_db": 1
+       },
+       {
+        "file": "340495",
+        "offset": 0.79
+       },
+       {
+        "file": "340495",
+        "offset": 1.453
+       }
+      ],
+      "cents": -250
+     },
+     "start": 0.0,
+     "length": 0.32,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.32,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 6500,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.16,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "gain_db": -12,
+     "pitch": [
+      [
+       0,
+       130,
+       "exp"
+      ],
+      [
+       0.08,
+       50
+      ]
+     ]
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 3,
+   "trim_db": -3,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "moeda_a",
+   "category": "foley",
+   "notes": "Moeda de verdade",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349280",
+        "offset": 0.111
+       },
+       {
+        "file": "349281",
+        "offset": 0.143
+       },
+       {
+        "file": "349274",
+        "offset": 0.069
+       },
+       {
+        "file": "349275",
+        "offset": 0.205
+       }
+      ],
+      "cents": -900
+     },
+     "start": 0.0,
+     "length": 0.3,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 7000,
+      "q": 0.7071
+     }
+    }
+   ],
+   "variants": 4,
+   "trim_db": -9,
+   "vary": {
+    "pitch_cents": 45,
+    "gain_db": 1.0
+   }
+  },
+  {
+   "id": "moeda_b",
+   "category": "foley",
+   "notes": "Moeda com brilho de jogo",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": [
+       {
+        "file": "349280",
+        "offset": 0.111
+       },
+       {
+        "file": "349281",
+        "offset": 0.143
+       },
+       {
+        "file": "349274",
+        "offset": 0.069
+       },
+       {
+        "file": "349275",
+        "offset": 0.205
+       }
+      ],
+      "cents": -700
+     },
+     "start": 0.0,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 8000,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 95,
+      "hardness": 0.6,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.0,
+     "length": 0.35,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.24499999999999997,
+       1,
+       "cos"
+      ],
+      [
+       0.35,
+       0
+      ]
+     ],
+     "gain_db": -9,
+     "pitch": 1568
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 95,
+      "hardness": 0.6,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.06,
+     "length": 0.4,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.27999999999999997,
+       1,
+       "cos"
+      ],
+      [
+       0.4,
+       0
+      ]
+     ],
+     "gain_db": -8,
+     "pitch": 2093
+    }
+   ],
+   "variants": 4,
+   "vary": {
+    "pitch_cents": 20,
+    "gain_db": 1
+   },
+   "trim_db": -9
+  },
+  {
+   "id": "melhoria_a",
+   "category": "foley",
+   "notes": "Catraca, encaixe e brilho",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386204"
+     },
+     "start": 0.0,
+     "length": 0.15,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.10999999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.15,
+       0
+      ]
+     ],
+     "gain_db": -2
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "386114",
+      "offset": 0.07
+     },
+     "start": 0.16,
+     "length": 0.3,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "gain_db": -1
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.16,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "pitch": [
+      [
+       0,
+       140,
+       "exp"
+      ],
+      [
+       0.08,
+       60
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 110,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.18,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.35,
+       1,
+       "cos"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "gain_db": -10,
+     "pitch": 1047
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 110,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.26,
+     "length": 0.6,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.42,
+       1,
+       "cos"
+      ],
+      [
+       0.6,
+       0
+      ]
+     ],
+     "gain_db": -10,
+     "pitch": 1568
+    }
+   ],
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 15
+   },
+   "trim_db": -5,
+   "crackle": true
+  },
+  {
+   "id": "melhoria_b",
+   "category": "foley",
+   "notes": "Aperto mecânico e moedas",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "193058",
+      "offset": 0.08
+     },
+     "start": 0.0,
+     "length": 0.22,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.18,
+       1,
+       "cos"
+      ],
+      [
+       0.22,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "364775",
+      "offset": 0.63,
+      "cents": -400
+     },
+     "start": 0.2,
+     "length": 0.15,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.10999999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.15,
+       0
+      ]
+     ],
+     "gain_db": -2
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.2,
+     "length": 0.12,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "gain_db": -4,
+     "pitch": [
+      [
+       0,
+       140,
+       "exp"
+      ],
+      [
+       0.08,
+       58
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "378270",
+      "offset": 0.698
+     },
+     "start": 0.22,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "gain_db": -5
+    }
+   ],
+   "variants": 3,
+   "vary": {
+    "pitch_cents": 15
+   },
+   "trim_db": -5,
+   "crackle": true
+  },
+  {
+   "id": "botao_a",
+   "category": "ui",
+   "notes": "Clique de interruptor",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "242866",
+      "offset": 0.131
+     },
+     "start": 0.0,
+     "length": 0.06,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.0005,
+       1,
+       "db"
+      ],
+      [
+       0.06,
+       0
+      ]
+     ]
+    }
+   ],
+   "variants": 2,
+   "vary": {
+    "pitch_cents": 20
+   },
+   "trim_db": -10
+  },
+  {
+   "id": "botao_b",
+   "category": "ui",
+   "notes": "Tecla mecânica pesada",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "433597",
+      "cents": -200
+     },
+     "start": 0.0,
+     "length": 0.08,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.0005,
+       1,
+       "db"
+      ],
+      [
+       0.08,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.004,
+     "length": 0.04,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.04,
+       0
+      ]
+     ],
+     "gain_db": -12,
+     "pitch": [
+      [
+       0,
+       220,
+       "exp"
+      ],
+      [
+       0.08,
+       110
+      ]
+     ]
+    }
+   ],
+   "variants": 2,
+   "vary": {
+    "pitch_cents": 20
+   },
+   "trim_db": -10
+  },
+  {
+   "id": "botao_c",
+   "category": "ui",
+   "notes": "Toque leve",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "414763",
+      "offset": 0.155
+     },
+     "start": 0.0,
+     "length": 0.05,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.0005,
+       1,
+       "db"
+      ],
+      [
+       0.05,
+       0
+      ]
+     ]
+    }
+   ],
+   "variants": 2,
+   "vary": {
+    "pitch_cents": 20
+   },
+   "trim_db": -11
+  },
+  {
+   "id": "bau_a",
+   "category": "foley",
+   "notes": "Trinco, tampa e moedas",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "433586",
+      "offset": 0.61
+     },
+     "start": 0.0,
+     "length": 0.5,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.46,
+       1,
+       "cos"
+      ],
+      [
+       0.5,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.0,
+     "length": 0.14,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.14,
+       0
+      ]
+     ],
+     "gain_db": -6,
+     "pitch": [
+      [
+       0,
+       130,
+       "exp"
+      ],
+      [
+       0.08,
+       55
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "378270",
+      "offset": 0.5
+     },
+     "start": 0.42,
+     "length": 0.7,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "gain_db": -1
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 120,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.5,
+     "length": 0.8,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.5599999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.8,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "pitch": 1047
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 120,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.59,
+     "length": 0.8,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.5599999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.8,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "pitch": 1319
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 120,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.68,
+     "length": 0.8,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.5599999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.8,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "pitch": 1568
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 120,
+      "hardness": 0.5,
+      "detune_cents": 15.0,
+      "modes": 3
+     },
+     "start": 0.77,
+     "length": 0.8,
+     "env": [
+      [
+       0,
+       1,
+       "hold"
+      ],
+      [
+       0.5599999999999999,
+       1,
+       "cos"
+      ],
+      [
+       0.8,
+       0
+      ]
+     ],
+     "gain_db": -11,
+     "pitch": 2093
+    }
+   ],
+   "variants": 2,
+   "vary": {
+    "pitch_cents": 10
+   },
+   "trim_db": -3
+  },
+  {
+   "id": "bau_b",
+   "category": "foley",
+   "notes": "Tampa pesada e sino",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "319635",
+      "offset": 0.09,
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 0.75,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.71,
+       1,
+       "cos"
+      ],
+      [
+       0.75,
+       0
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0.2,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -9,
+     "pitch": [
+      [
+       0,
+       120,
+       "exp"
+      ],
+      [
+       0.08,
+       48
+      ]
+     ]
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "349280",
+      "offset": 0.111
+     },
+     "start": 0.6,
+     "length": 0.2,
+     "env": [
+      [
+       0,
+       0,
+       "cos"
+      ],
+      [
+       0.003,
+       1
+      ],
+      [
+       0.16,
+       1,
+       "cos"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "gain_db": -5
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-eval",
+      "file": "333629",
+      "offset": 0.034
+     },
+     "start": 0.62,
+     "length": 1.0,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.001,
+       1,
+       "db"
+      ],
+      [
+       1.0,
+       0
+      ]
+     ],
+     "gain_db": -1
+    }
+   ],
+   "chain": {
+    "eq": {
+     "low_shelf": {
+      "hz": 130,
+      "gain_db": -4
+     }
+    },
+    "saturation": {
+     "drive": 0.4,
+     "mix": 0.5
+    }
+   },
+   "variants": 2,
+   "vary": {
+    "pitch_cents": 10
+   },
+   "trim_db": -3
+  },
+  {
+   "id": "motor_a",
+   "category": "ambience",
+   "notes": "Motor em marcha lenta",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "431478",
+      "offset": 4.3,
+      "cents": -300
+     },
+     "start": 0.0,
+     "length": 1.9,
+     "env": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.05,
+       0.19509
+      ],
+      [
+       0.1,
+       0.38268
+      ],
+      [
+       0.15,
+       0.55557
+      ],
+      [
+       0.2,
+       0.70711
+      ],
+      [
+       0.25,
+       0.83147
+      ],
+      [
+       0.3,
+       0.92388
+      ],
+      [
+       0.35,
+       0.98079
+      ],
+      [
+       0.4,
+       1.0
+      ],
+      [
+       1.5,
+       1.0
+      ],
+      [
+       1.55,
+       0.98079
+      ],
+      [
+       1.6,
+       0.92388
+      ],
+      [
+       1.65,
+       0.83147
+      ],
+      [
+       1.7,
+       0.70711
+      ],
+      [
+       1.75,
+       0.55557
+      ],
+      [
+       1.8,
+       0.38268
+      ],
+      [
+       1.85,
+       0.19509
+      ],
+      [
+       1.9,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 1800,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "431478",
+      "offset": 6.7,
+      "cents": -300
+     },
+     "start": 1.5,
+     "length": 1.9,
+     "env": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.05,
+       0.19509
+      ],
+      [
+       0.1,
+       0.38268
+      ],
+      [
+       0.15,
+       0.55557
+      ],
+      [
+       0.2,
+       0.70711
+      ],
+      [
+       0.25,
+       0.83147
+      ],
+      [
+       0.3,
+       0.92388
+      ],
+      [
+       0.35,
+       0.98079
+      ],
+      [
+       0.4,
+       1.0
+      ],
+      [
+       1.5,
+       1.0
+      ],
+      [
+       1.55,
+       0.98079
+      ],
+      [
+       1.6,
+       0.92388
+      ],
+      [
+       1.65,
+       0.83147
+      ],
+      [
+       1.7,
+       0.70711
+      ],
+      [
+       1.75,
+       0.55557
+      ],
+      [
+       1.8,
+       0.38268
+      ],
+      [
+       1.85,
+       0.19509
+      ],
+      [
+       1.9,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 1800,
+      "q": 0.7071
+     }
+    }
+   ],
+   "use": "loop",
+   "loop": {
+    "seconds": 3.0
+   },
+   "variants": 1,
+   "vary": {},
+   "trim_db": -16
+  },
+  {
+   "id": "motor_b",
+   "category": "ambience",
+   "notes": "Broca girando, abafada",
+   "layers": [
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "26344",
+      "offset": 0.15,
+      "cents": -1200
+     },
+     "start": 0.0,
+     "length": 1.5,
+     "env": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.0375,
+       0.19509
+      ],
+      [
+       0.075,
+       0.38268
+      ],
+      [
+       0.1125,
+       0.55557
+      ],
+      [
+       0.15,
+       0.70711
+      ],
+      [
+       0.1875,
+       0.83147
+      ],
+      [
+       0.225,
+       0.92388
+      ],
+      [
+       0.2625,
+       0.98079
+      ],
+      [
+       0.3,
+       1.0
+      ],
+      [
+       1.2,
+       1.0
+      ],
+      [
+       1.2375,
+       0.98079
+      ],
+      [
+       1.275,
+       0.92388
+      ],
+      [
+       1.3125,
+       0.83147
+      ],
+      [
+       1.35,
+       0.70711
+      ],
+      [
+       1.3875,
+       0.55557
+      ],
+      [
+       1.425,
+       0.38268
+      ],
+      [
+       1.4625,
+       0.19509
+      ],
+      [
+       1.5,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 1500,
+      "q": 0.7071
+     }
+    },
+    {
+     "source": {
+      "type": "sample",
+      "library": "fsd50k-dev",
+      "file": "26344",
+      "offset": 0.55,
+      "cents": -1200
+     },
+     "start": 1.2,
+     "length": 1.5,
+     "env": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       0.0375,
+       0.19509
+      ],
+      [
+       0.075,
+       0.38268
+      ],
+      [
+       0.1125,
+       0.55557
+      ],
+      [
+       0.15,
+       0.70711
+      ],
+      [
+       0.1875,
+       0.83147
+      ],
+      [
+       0.225,
+       0.92388
+      ],
+      [
+       0.2625,
+       0.98079
+      ],
+      [
+       0.3,
+       1.0
+      ],
+      [
+       1.2,
+       1.0
+      ],
+      [
+       1.2375,
+       0.98079
+      ],
+      [
+       1.275,
+       0.92388
+      ],
+      [
+       1.3125,
+       0.83147
+      ],
+      [
+       1.35,
+       0.70711
+      ],
+      [
+       1.3875,
+       0.55557
+      ],
+      [
+       1.425,
+       0.38268
+      ],
+      [
+       1.4625,
+       0.19509
+      ],
+      [
+       1.5,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": 1500,
+      "q": 0.7071
+     }
+    }
+   ],
+   "use": "loop",
+   "loop": {
+    "seconds": 2.4
+   },
+   "variants": 1,
+   "vary": {},
+   "trim_db": -16
+  }
+ ]
+}

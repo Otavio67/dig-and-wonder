@@ -33,6 +33,7 @@ namespace DigAndWonder
             HeldRepeat = false;
             if (Silent || button != null && !button.interactable) return;
             pressed = true;
+            GameAudio.Play(GameSound.Botao);
             holdTimer = .4f;
             transform.DOKill(false);
             transform.DOScale(.93f, .08f).SetEase(Ease.OutCubic).SetUpdate(true);

@@ -207,6 +207,7 @@ namespace DigAndWonder
         private void ShowChestResult(ChestOpening reward,bool crystal)
         {
             bool animate=!storeChestSkipped;
+            GameAudio.Play(GameSound.Bau);
             ClearTopContent();
             Color color=RarityColor(reward.Rarity);
             int tier=reward.Rarity=="Lendário"?3:reward.Rarity=="Épico"?2:reward.Rarity=="Raro"?1:0;

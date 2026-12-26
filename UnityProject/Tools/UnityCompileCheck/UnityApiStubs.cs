@@ -171,13 +171,22 @@ namespace UnityEngine
         public static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
         public static float Clamp01(float value) => Clamp(value, 0f, 1f);
         public static float Repeat(float t, float length) => t - (float)Math.Floor(t / length) * length;
+        public static float MoveTowards(float from, float to, float step) => Math.Abs(to - from) <= step ? to : from + Math.Sign(to - from) * step;
         public static float Min(float left, float right) => Math.Min(left, right);
         public static float Max(float left, float right) => Math.Max(left, right);
         public static int Max(int left, int right) => Math.Max(left, right);
         public static int Abs(int value) => Math.Abs(value);
     }
     public static class Random { public static float Range(float min, float max) => min; public static int Range(int min, int max) => min; }
-    public static class AudioListener { public static float volume; }
+    public sealed class AudioListener : Component { public static float volume; }
+    public class AudioClip : Object { public float length; }
+    public enum AudioClipLoadType { DecompressOnLoad }
+    public enum AudioCompressionFormat { PCM, ADPCM }
+    public sealed class AudioSource : Component
+    {
+        public AudioClip clip; public bool loop, playOnAwake, isPlaying; public float volume, pitch, spatialBlend;
+        public void Play() { } public void PlayDelayed(float delay) { } public void Stop() { }
+    }
     public static class GUIUtility { public static string systemCopyBuffer; }
     public static class PlayerPrefs { public static float GetFloat(string key, float fallback) => fallback; public static string GetString(string key, string fallback) => fallback; public static void SetString(string key, string value) { } public static void SetFloat(string key, float value) { } public static void SetInt(string key, int value) { } public static int GetInt(string key, int fallback = 0) => fallback; public static bool HasKey(string key) => false; public static void Save() { } }
     public class Shader : Object { public static Shader Find(string name) => new Shader(); }
@@ -327,9 +336,12 @@ namespace UnityEngine.Pool
 
 namespace UnityEditor
 {
+    public class AssetImporter { public static AssetImporter GetAtPath(string path)=>null; }
+    public class AssetPostprocessor { protected string assetPath; protected AssetImporter assetImporter; }
+    public struct AudioImporterSampleSettings { public UnityEngine.AudioClipLoadType loadType; public UnityEngine.AudioCompressionFormat compressionFormat; public bool preloadAudioData; }
+    public class AudioImporter : AssetImporter { public bool forceToMono; public AudioImporterSampleSettings defaultSampleSettings; }
     public enum TextureImporterCompression { Uncompressed }
     public enum TextureImporterNPOTScale { None }
-    public class AssetImporter { public static AssetImporter GetAtPath(string path)=>null; }
     public class TextureImporter : AssetImporter { public bool sRGBTexture,mipmapEnabled; public TextureImporterCompression textureCompression; public TextureImporterNPOTScale npotScale; public UnityEngine.TextureWrapMode wrapMode; public void SaveAndReimport() {} }
     [AttributeUsage(AttributeTargets.Class)] public sealed class InitializeOnLoadAttribute : Attribute { }
     [AttributeUsage(AttributeTargets.Method)] public sealed class MenuItemAttribute : Attribute
