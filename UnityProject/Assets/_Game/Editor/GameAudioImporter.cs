@@ -14,6 +14,14 @@ namespace DigAndWonder.Editor
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
             settings.loadType = AudioClipLoadType.DecompressOnLoad;
             settings.compressionFormat = assetPath.Contains("/motor_") ? AudioCompressionFormat.PCM : AudioCompressionFormat.ADPCM;
+            if (assetPath.Contains("/musica_"))
+            {
+                // Música: estéreo e comprimida na memória; descomprimir as duas ocuparia mais de 30 MB no celular.
+                importer.forceToMono = false;
+                settings.loadType = AudioClipLoadType.CompressedInMemory;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = .6f;
+            }
             settings.preloadAudioData = true;
             importer.defaultSampleSettings = settings;
         }

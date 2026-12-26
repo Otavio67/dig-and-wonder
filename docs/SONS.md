@@ -6,7 +6,21 @@ Em 26/12/2026 o usuário pediu sons fiéis a jogos, sem áudio gerado por IA, ou
 - **Tocador:** `GameAudio.cs`, ligado aos eventos reais da luta. O volume é o de Configurações.
 - **Receita:** `UnityProject/Tools/Sons/sons.py` tem as 26 opções (A, B e C). Precisa da [sfx-skill](https://github.com/owoevan-dev/sfx-skill) (MIT) e da biblioteca de gravações dela, que não são versionadas.
 - **Celular:** as pancadas têm menos subgrave e mais harmônicos, porque alto-falante pequeno quase não toca abaixo de 150 Hz.
-- **Falta:** música, som próprio de vitória, derrota, subida de nível e ataque inimigo, e ouvir num aparelho Android.
+- **Falta:** som próprio de vitória, derrota, subida de nível e ataque inimigo, e ouvir num aparelho Android.
+
+## Música
+
+Em 26/12/2026 o usuário pediu a música, recebeu 8 faixas para comparar e deixou a escolha com o desenvolvimento. O critério foi: composta para o momento, feita para repetir sem corte e de autor humano. As duas entraram sem o usuário ter confirmado de ouvido no jogo.
+
+| Arquivo | Faixa | Autor | Licença | Página do autor | Baixada de |
+|---|---|---|---|---|---|
+| `musica_mina.ogg` | Tha'el Mines (JRPG Pack 1) | Juhani Junkala | CC0-1.0 | https://opengameart.org/content/jrpg-pack-1-exploration | https://archive.org/details/JuhaniJunkala-JRPGpack1-Exploration |
+| `musica_guardiao.ogg` | Epic Boss Battle | Juhani Junkala | CC0-1.0 | https://opengameart.org/content/boss-battle-music | https://archive.org/details/JuhaniJunkala-EpicBossBattleSeamlesslyLooping |
+
+- **Preparo:** só o volume mudou (-7,5 dB e -13,2 dB, as duas em -20 LUFS) e a gravação em OGG. O comprimento é idêntico ao original, para a repetição não abrir falha.
+- **Troca:** a do guardião toca enquanto ele está vivo nas fases 10, 20, 30… e volta à da mina na vitória ou na derrota. O minichefe da fase 5 não troca, porque cai em segundos.
+- **Volume:** Configurações tem **MÚSICA**, separado do geral (`dw.musicVolume`). Em menus ela baixa para 60%.
+- **Para trocar:** substitua o arquivo com o mesmo nome, em -20 LUFS.
 
 ## Origem das gravações
 Todas CC0 1.0 (domínio público, uso comercial livre, crédito opcional), do conjunto FSD50K (Freesound).

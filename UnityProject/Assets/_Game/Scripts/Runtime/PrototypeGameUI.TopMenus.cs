@@ -236,14 +236,22 @@ namespace DigAndWonder
             // Blocos de leitura em chapa escura; botões de volume largos o bastante para o toque (alvo de 48 pt ou mais).
             MakeArtPanel("Volume plate", topContent, new Color(.03f, .08f, .11f, .86f), "hud_panel", .06f, .59f, .94f, .88f);
             MakeArtPanel("Info plate", topContent, new Color(.03f, .08f, .11f, .86f), "hud_panel", .06f, .07f, .94f, .32f);
-            TopText("VOLUME GERAL\n" + volume + "%", .10f, .70f, .50f, .86f, 30);
-            TopButton("−", .49f, .70f, .69f, .85f, () => ChangeVolume(-.1f));
-            TopButton("+", .71f, .70f, .91f, .85f, () => ChangeVolume(.1f));
-            TopText("Sua preferência de volume é salva neste aparelho.", .08f, .60f, .92f, .68f, 23);
+            TopText("VOLUME GERAL\n" + volume + "%", .10f, .745f, .50f, .865f, 28);
+            TopButton("−", .49f, .745f, .69f, .865f, () => ChangeVolume(-.1f));
+            TopButton("+", .71f, .745f, .91f, .865f, () => ChangeVolume(.1f));
+            TopText("MÚSICA\n" + Mathf.RoundToInt(GameAudio.MusicVolume * 100f) + "%", .10f, .605f, .50f, .725f, 28);
+            TopButton("−", .49f, .605f, .69f, .725f, () => ChangeMusicVolume(-.1f));
+            TopButton("+", .71f, .605f, .91f, .725f, () => ChangeMusicVolume(.1f));
             TopButton("MEU PERFIL",.09f,.47f,.91f,.58f,()=>OpenTopMenu("perfil-info"));
             TopButton("COMO JOGAR", .09f, .34f, .49f, .45f, () => { topModal.gameObject.SetActive(false); OpenHelp(); });
             TopButton("ÁLBUM", .51f, .34f, .91f, .45f, OpenAlbumFromSettings);
             TopText("IDIOMA  Português (Brasil)\n\nVERSÃO  " + Application.version + "\n\nID LOCAL  " + localPlayerId, .10f, .09f, .90f, .30f, 24);
+        }
+
+        private void ChangeMusicVolume(float amount)
+        {
+            GameAudio.MusicVolume += amount;
+            ShowTopPage("configuracoes");
         }
 
         private void ChangeVolume(float amount)

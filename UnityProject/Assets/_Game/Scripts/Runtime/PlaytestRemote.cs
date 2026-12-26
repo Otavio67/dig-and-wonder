@@ -156,7 +156,7 @@ namespace DigAndWonder
                         yield return null;
                     }
                     for (int i = 0; i < before.Length; i++) log.Append((GameSound)i + " " + (GameAudio.PlayCount[i] - before[i]) + "  ");
-                    log.AppendLine("motor " + GameAudio.EngineLevel.ToString("0.00", Inv) + "  pico " + peak.ToString("0.00", Inv) + "  rms " + Math.Sqrt(energy / Math.Max(1, read)).ToString("0.000", Inv) + "  volume " + AudioListener.volume.ToString("0.0", Inv));
+                    log.AppendLine("motor " + GameAudio.EngineLevel.ToString("0.00", Inv) + "  mina " + GameAudio.MineMusicLevel.ToString("0.00", Inv) + "  guardiao " + GameAudio.GuardianMusicLevel.ToString("0.00", Inv) + "  pico " + peak.ToString("0.00", Inv) + "  rms " + Math.Sqrt(energy / Math.Max(1, read)).ToString("0.000", Inv) + "  volume " + AudioListener.volume.ToString("0.0", Inv));
                     break;
                 case "size": Screen.SetResolution((int)Number(words[0]), (int)Number(words[1]), false); yield return new WaitForSecondsRealtime(.5f); break;
                 case "errors": log.AppendLine(errors.Count == 0 ? "sem erros ou avisos" : string.Join("\n", errors.Distinct())); break;

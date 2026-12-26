@@ -13,6 +13,10 @@ namespace DigAndWonder
     {
         private const float Master = .68f;
         private const int VoiceCount = 20;
+        // As duas faixas têm a mesma intensidade medida (-20 LUFS): um só valor as mantém atrás dos golpes.
+        private const float MusicMaster = .45f;
+        private const float MusicMenuLevel = .6f;
+        private const string MusicKey = "dw.musicVolume";
         // Tempo mínimo entre repetições, na ordem do enum: evita o som embolar em rajadas e golpes em área.
         private static readonly float[] MinimumGap = { .09f, .07f, .12f, .4f, .09f, .5f, .15f, .05f, .08f, .04f, .5f };
 
@@ -25,10 +29,28 @@ namespace DigAndWonder
         private AudioSource engine;
         private AutoBattleDriver driver;
         private float engineLevel;
+        private AudioSource mineMusic, guardianMusic;
+        private float mineLevel, guardianLevel, musicFocus = MusicMenuLevel, musicVolume = 1f;
 
         /// <summary>Quantas vezes cada som tocou; usado só na conferência da build de teste.</summary>
         public static readonly int[] PlayCount = new int[MinimumGap.Length];
         public static float EngineLevel => instance == null ? 0f : instance.engineLevel;
+
+        public static float MineMusicLevel => instance == null ? 0f : instance.mineMusic.volume;
+        public static float GuardianMusicLevel => instance == null ? 0f : instance.guardianMusic.volume;
+
+        /// <summary>Volume só da música, de 0 a 1, salvo no aparelho. O geral continua valendo por cima.</summary>
+        public static float MusicVolume
+        {
+            get => instance == null ? 1f : instance.musicVolume;
+            set
+            {
+                if (instance == null) return;
+                instance.musicVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(MusicKey, instance.musicVolume);
+                PlayerPrefs.Save();
+            }
+        }
 
         public static void Install(GameObject host, AutoBattleDriver battle)
         {
@@ -60,6 +82,19 @@ namespace DigAndWonder
             engine = NewSource();
             engine.clip = Resources.Load<AudioClip>("Audio/motor_1");
             engine.loop = true;
+            musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1f));
+            mineMusic = NewMusic("musica_mina");
+            guardianMusic = NewMusic("musica_guardiao");
+        }
+
+        private AudioSource NewMusic(string file)
+        {
+            AudioSource source = NewSource();
+            source.clip = Resources.Load<AudioClip>("Audio/" + file);
+            if (source.clip == null) Debug.LogWarning("Música ausente: " + file);
+            source.loop = true;
+            source.volume = 0f;
+            return source;
         }
 
         private AudioSource NewSource()
@@ -131,6 +166,43 @@ namespace DigAndWonder
         }
 
         private void Update()
+        {
+            UpdateMusic();
+            UpdateEngine();
+        }
+
+        /// <summary>Guardião de fim de capítulo vivo na luta. O minichefe da fase 5 cai rápido demais para trocar a música.</summary>
+        private bool GuardianAlive()
+        {
+            IdleCombatSimulation sim = driver == null ? null : driver.Simulation;
+            if (sim == null || !sim.IsActive || sim.Run.CampaignStage % 10 != 0) return false;
+            for (int i = 0; i < sim.Enemies.Count; i++) if (sim.Enemies[i].IsBoss && sim.Enemies[i].Health > 0f) return true;
+            return false;
+        }
+
+        private void UpdateMusic()
+        {
+            bool guardian = GuardianAlive();
+            // Quadro travado no carregamento não pode pular a passagem suave.
+            float step = Mathf.Min(Time.unscaledDeltaTime, .05f);
+            mineLevel = Mathf.MoveTowards(mineLevel, guardian ? 0f : 1f, step * (guardian ? 2f : .7f));
+            guardianLevel = Mathf.MoveTowards(guardianLevel, guardian ? 1f : 0f, step * (guardian ? 2.5f : .8f));
+            musicFocus = Mathf.MoveTowards(musicFocus, driver != null && driver.IsFighting ? 1f : MusicMenuLevel, step * .5f);
+            float volume = MusicMaster * musicFocus * musicVolume;
+            // A mina continua de onde parou; o guardião sempre abre do começo.
+            Drive(mineMusic, mineLevel, volume, true);
+            Drive(guardianMusic, guardianLevel, volume, false);
+        }
+
+        private static void Drive(AudioSource source, float level, float volume, bool resume)
+        {
+            source.volume = level * volume;
+            if (source.clip == null) return;
+            if (level > 0f && !source.isPlaying) { source.UnPause(); if (!source.isPlaying) source.Play(); }
+            else if (level <= 0f && source.isPlaying) { if (resume) source.Pause(); else source.Stop(); }
+        }
+
+        private void UpdateEngine()
         {
             if (engine.clip == null) return;
             bool running = driver != null && driver.IsFighting;

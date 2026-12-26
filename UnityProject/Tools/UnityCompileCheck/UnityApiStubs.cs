@@ -180,12 +180,12 @@ namespace UnityEngine
     public static class Random { public static float Range(float min, float max) => min; public static int Range(int min, int max) => min; }
     public sealed class AudioListener : Component { public static float volume; }
     public class AudioClip : Object { public float length; }
-    public enum AudioClipLoadType { DecompressOnLoad }
-    public enum AudioCompressionFormat { PCM, ADPCM }
+    public enum AudioClipLoadType { DecompressOnLoad, CompressedInMemory }
+    public enum AudioCompressionFormat { PCM, ADPCM, Vorbis }
     public sealed class AudioSource : Component
     {
         public AudioClip clip; public bool loop, playOnAwake, isPlaying; public float volume, pitch, spatialBlend;
-        public void Play() { } public void PlayDelayed(float delay) { } public void Stop() { }
+        public void Play() { } public void PlayDelayed(float delay) { } public void Stop() { } public void Pause() { } public void UnPause() { }
     }
     public static class GUIUtility { public static string systemCopyBuffer; }
     public static class PlayerPrefs { public static float GetFloat(string key, float fallback) => fallback; public static string GetString(string key, string fallback) => fallback; public static void SetString(string key, string value) { } public static void SetFloat(string key, float value) { } public static void SetInt(string key, int value) { } public static int GetInt(string key, int fallback = 0) => fallback; public static bool HasKey(string key) => false; public static void Save() { } }
@@ -338,7 +338,7 @@ namespace UnityEditor
 {
     public class AssetImporter { public static AssetImporter GetAtPath(string path)=>null; }
     public class AssetPostprocessor { protected string assetPath; protected AssetImporter assetImporter; }
-    public struct AudioImporterSampleSettings { public UnityEngine.AudioClipLoadType loadType; public UnityEngine.AudioCompressionFormat compressionFormat; public bool preloadAudioData; }
+    public struct AudioImporterSampleSettings { public UnityEngine.AudioClipLoadType loadType; public UnityEngine.AudioCompressionFormat compressionFormat; public bool preloadAudioData; public float quality; }
     public class AudioImporter : AssetImporter { public bool forceToMono; public AudioImporterSampleSettings defaultSampleSettings; }
     public enum TextureImporterCompression { Uncompressed }
     public enum TextureImporterNPOTScale { None }
