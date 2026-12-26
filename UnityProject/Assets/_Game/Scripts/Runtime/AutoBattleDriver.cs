@@ -46,6 +46,69 @@ namespace DigAndWonder
             new System.Collections.Generic.Dictionary<string, CharacterDefinition>(StringComparer.Ordinal);
         private readonly System.Collections.Generic.Dictionary<string, CharacterExperienceRules> characterExperienceRules =
             new System.Collections.Generic.Dictionary<string, CharacterExperienceRules>(StringComparer.Ordinal);
+        // Lida a cada atualização do HUD: recalculada só após compra, nível, desbloqueio ou troca.
+        private string bestCharacterCache;
+        private GameSaveData bestCharacterProfile;
+
+        /// <summary>Força estimada com as melhorias atuais; broca não possuída conta no nível 0.</summary>
+        public double EstimatedPower(string characterId)
+        {
+            CharacterCombatData character = CharacterCatalog.FirstOrDefault(x => x.Id == characterId);
+            if (character == null || Profile == null || Economy == null || balance == null) return 0;
+            return GameplayHudModel.EstimatedPower(Profile, Economy, character, balance.drillAttackDamage,
+                balance.playerBaseHealth, balance.drillAttackHitCount, balance.drillAttackInterval);
+        }
+
+        /// <summary>Maior força entre as possuídas; empate mantém a equipada.</summary>
+        public string BestCharacterId
+        {
+            get
+            {
+                GameSaveData profile = Profile;
+                if (profile == null || Economy == null) return null;
+                if (bestCharacterCache != null && bestCharacterProfile == profile) return bestCharacterCache;
+                string best = profile.EquippedCharacterId;
+                double power = EstimatedPower(best);
+                foreach (CharacterCombatData character in CharacterCatalog)
+                {
+                    if (CharacterProgression.Find(profile, character.Id) == null) continue;
+                    double candidate = EstimatedPower(character.Id);
+                    if (candidate > power) { best = character.Id; power = candidate; }
+                }
+                bestCharacterProfile = profile;
+                return bestCharacterCache = best;
+            }
+        }
+
+        public bool HasBetterCharacter
+        {
+            get
+            {
+                string best = BestCharacterId;
+                return best != null && best != Profile.EquippedCharacterId && best != QueuedCharacterId;
+            }
+        }
+
+        /// <summary>Abandona a tentativa em curso, sem recompensa nem derrota, e treina uma fase vencida.</summary>
+        public bool TrySwitchToTraining(int stage)
+        {
+            if (!IsReady || applicationPaused || Profile == null || stage < 1 || stage > Profile.HighestClearedStage) return false;
+            Profile.ActiveRun = null;
+            if (!EconomyProgression.TrySelectTrainingStage(Profile, stage)) return false;
+            RestartRun();
+            return IsReady && Simulation != null && Simulation.IsActive;
+        }
+
+        /// <summary>Volta à campanha. Se ela já está em curso e não há troca agendada, a luta continua como está.</summary>
+        public bool TrySwitchToCampaign()
+        {
+            if (!IsReady || applicationPaused || Profile == null || Profile.HighestClearedStage >= Economy.MaximumStage) return false;
+            if (Simulation != null && Simulation.IsActive && !Simulation.Run.IsTraining && QueuedCharacterId == null) return true;
+            Profile.ActiveRun = null;
+            Profile.CampaignStage = Profile.HighestClearedStage + 1;
+            RestartRun();
+            return IsReady && Simulation != null && Simulation.IsActive;
+        }
 
         private void Awake()
         {
@@ -130,6 +193,11 @@ namespace DigAndWonder
         {
             if (!IsReady) return;
             if (Simulation != null && Simulation.IsActive) return;
+            RestartRun();
+        }
+
+        private void RestartRun()
+        {
             if (Simulation != null) loadedProfile = Simulation.Profile;
             if (loadedProfile == null) loadedProfile = CreateProfile();
             loadedProfile.ActiveRun = null;
@@ -199,6 +267,7 @@ namespace DigAndWonder
                 return;
             }
             Simulation.EventRaised += OnSimulationEvent;
+            bestCharacterCache = null;
             // A escolha do jogador vale para toda tentativa nova ou retomada, inclusive após reabrir o app.
             Simulation.AutoAttackEnabled = PlayerPrefs.GetFloat(AutoAttackKey, 1f) > 0f;
             accumulator = 0f;
@@ -217,7 +286,7 @@ namespace DigAndWonder
                 return;
             }
             if (Simulation == null || menuPaused) return;
-            if (!Simulation.IsActive) return;
+            if (!Simulation.IsActive) { ApplyQueuedCharacter(); return; }
             accumulator += Time.deltaTime;
             float maxCatchUp = balance.maximumFrameCatchUp;
             if (accumulator > maxCatchUp) accumulator = maxCatchUp;
@@ -229,10 +298,26 @@ namespace DigAndWonder
 
             // Eventos podem ocorrer no meio de um golpe. Só persistimos depois do passo completo.
             if (saveRequested || saveTimer >= periodicSaveSeconds) SaveNow();
+            if (!Simulation.IsActive) ApplyQueuedCharacter();
+        }
+
+        // Com a tentativa encerrada, a escolha agendada vai logo para o save; a tentativa encerrada não muda.
+        private void ApplyQueuedCharacter()
+        {
+            if (QueuedCharacterId == null || IsSaveBlocked) return;
+            string id = QueuedCharacterId;
+            if (!CharacterProgression.TryEquip(Profile, id)) return;
+            QueuedCharacterId = null;
+            SaveNow();
+            CombatEventRaised?.Invoke(new CombatEvent(CombatEventType.CharacterEquipped, text: id));
         }
 
         private void OnSimulationEvent(CombatEvent combatEvent)
         {
+            if (combatEvent.Type == CombatEventType.CharacterLeveledUp ||
+                combatEvent.Type == CombatEventType.CharacterUnlocked ||
+                combatEvent.Type == CombatEventType.UpgradePurchased)
+                bestCharacterCache = null;
             CombatEventRaised?.Invoke(combatEvent);
             if (combatEvent.Type == CombatEventType.EnemyDefeated ||
                 combatEvent.Type == CombatEventType.CharacterExperienceAwarded ||
@@ -261,6 +346,7 @@ namespace DigAndWonder
 
         private void SaveNow()
         {
+            bestCharacterCache = null; // toda compra, desbloqueio ou troca passa por aqui
             if (startupBlocked || saveRepository == null || Profile == null) return;
             try
             {

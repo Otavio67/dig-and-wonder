@@ -42,7 +42,7 @@ namespace DigAndWonder
         private void Update()
         {
             if (!playing || image == null || frames == null || frames.Length < 2) return;
-            frameTimer += Time.unscaledDeltaTime;
+            frameTimer += Time.deltaTime;
             if (frameTimer < 0.075f) return;
             frameTimer = 0f;
             frameIndex = (frameIndex + 1) % frames.Length;

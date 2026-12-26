@@ -5,6 +5,8 @@ Shader "DigAndWonder/EnemyWhiteCutout"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
         _CoverageTex ("Border-connected matte coverage", 2D) = "white" {}
+        _FlashColor ("Damage flash color", Color) = (1,1,1,1)
+        _FlashAmount ("Damage flash amount", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -28,6 +30,8 @@ Shader "DigAndWonder/EnemyWhiteCutout"
             fixed4 _Color;
             sampler2D _CoverageTex;
             float4 _ClipRect;
+            fixed4 _FlashColor;
+            float _FlashAmount;
 
             v2f vert(appdata_t v)
             {
@@ -45,6 +49,7 @@ Shader "DigAndWonder/EnemyWhiteCutout"
                 float coverage = tex2D(_CoverageTex, i.texcoord).r;
                 // Undo white-matte contamination only on the silhouette edge.
                 texel.rgb = saturate((texel.rgb - (1 - coverage)) / max(coverage, 0.01));
+                texel.rgb = lerp(texel.rgb, _FlashColor.rgb, _FlashAmount);
                 fixed4 c = texel * i.color;
                 c.a *= coverage;
                 #ifdef UNITY_UI_CLIP_RECT

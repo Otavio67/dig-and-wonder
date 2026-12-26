@@ -12,6 +12,11 @@ internal static class GameplayHudChecks
         yield return ("combate: AUTO desligado suspende disparos básicos", AutoToggle);
         yield return ("combate: ataque manual respeita alvo, rajada e cadência", ManualBasicAttack);
         yield return ("HUD: recortes cabem nos atlas e importação preserva pixels", AtlasRectangles);
+        yield return ("brocas: força estimada da equipada iguala a do HUD", EquippedPowerMatches);
+        yield return ("brocas: força de outra broca usa os próprios poderes sem mudar o perfil", OtherDrillPower);
+        yield return ("HUD: recomendação prioriza novidade, depois preço e ordem", UpgradeRecommendation);
+        yield return ("HUD: conselho da derrota indica a broca mais forte ou a compra", DefeatMessages);
+        yield return ("campanha: trocar de modo no meio da luta não concede nem retira recursos", SwitchModeKeepsResources);
     }
 
     private static void Require(bool condition, string message)
@@ -32,6 +37,103 @@ internal static class GameplayHudChecks
         save.Characters[0].Powers.Add(new PowerProgressData { PowerId = "serration", Rank = 1 });
         Require(GameplayHudModel.ShotDamage(sim, character) > before, "Poder não refletido no dano mostrado");
         Require(GameplayHudModel.UpgradeValue(UpgradeKind.Attack, sim, character).Contains(GameplayHudModel.Number(GameplayHudModel.ShotDamage(sim, character))), "Rótulo divergente");
+    }
+
+    private static double Estimate(GameSaveData save, CombatConfiguration config, CharacterCombatData character)
+        => GameplayHudModel.EstimatedPower(save, config.Economy, character, config.BasicAttackDamage, config.PlayerBaseHealth,
+            config.BasicAttackHitCount, config.BasicAttackInterval);
+
+    private static void EquippedPowerMatches()
+    {
+        EconomyRules rules = EconomyChecks.Rules();
+        var save = new GameSaveData { AttackLevel = 4, HealthLevel = 3, AttackSpeedLevel = 5, CriticalChanceLevel = 2, CriticalDamageLevel = 2 };
+        save.Characters[0].Powers.Add(new PowerProgressData { PowerId = "serration", Rank = 2 });
+        CombatConfiguration config = EconomyChecks.Configuration(rules);
+        var sim = new IdleCombatSimulation(config, save, "prado_cristalino", 7);
+        CharacterCombatData character = rules.CharacterRoster[0];
+        DrillStats stats = sim.CurrentStats;
+        double expected = Math.Ceiling(sim.PlayerMaximumHealth + 10 * GameplayHudModel.ShotDamage(sim, character) * sim.BasicHitsPerSecond *
+            (double)(1 + stats.CriticalChance * (stats.CriticalMultiplier - 1)));
+        Require(GameplayHudModel.PowerRating(sim, character) == expected, "Fórmula nova diverge da antiga");
+        Require(Estimate(save, config, character) == expected, "Força estimada diverge da mostrada");
+    }
+
+    private static void OtherDrillPower()
+    {
+        EconomyRules rules = EconomyChecks.Rules();
+        CombatConfiguration config = EconomyChecks.Configuration(rules);
+        CharacterCombatData rivet = rules.CharacterRoster[1];
+        var save = new GameSaveData { AttackLevel = 3 };
+        save.Characters[0].Powers.Add(new PowerProgressData { PowerId = "serration", Rank = 3 });
+        double locked = Estimate(save, config, rivet);
+        Require(save.Characters.Count == 1 && save.EquippedCharacterId == "pioneer" && locked > 0, "Estimativa alterou o perfil");
+        CharacterProgression.TryUnlock(save, rivet.Id);
+        Require(Estimate(save, config, rivet) == locked, "Nível 0 diverge da broca ainda bloqueada");
+        CharacterProgression.Find(save, rivet.Id).Powers.Add(new PowerProgressData { PowerId = "serration", Rank = 3 });
+        Require(Estimate(save, config, rivet) > locked, "Poder daquela broca ignorado");
+    }
+
+    private static void UpgradeRecommendation()
+    {
+        EconomyRules rules = EconomyChecks.Rules();
+        var save = new GameSaveData();
+        save.Characters[0].TotalExperience = rules.Experience.MaximumExperience;
+        Require(!GameplayHudModel.TryRecommendUpgrade(save, rules, out _), "Recomendou sem ouro");
+        save.Gold = int.MaxValue;
+        foreach (UpgradeKind kind in GameplayHudModel.UpgradeOrder) SetLevel(save, kind, 3);
+        SetLevel(save, UpgradeKind.Special, 0);
+        Require(GameplayHudModel.TryRecommendUpgrade(save, rules, out UpgradeKind fresh) && fresh == UpgradeKind.Special, "Novidade ignorada");
+        SetLevel(save, UpgradeKind.Special, 3);
+        Require(GameplayHudModel.TryRecommendUpgrade(save, rules, out UpgradeKind cheapest), "Sem recomendação");
+        int Cost(UpgradeKind kind) => rules.Upgrade(kind).Cost(EconomyProgression.Level(save, kind));
+        int minimum = GameplayHudModel.UpgradeOrder.Min(Cost);
+        Require(cheapest == GameplayHudModel.UpgradeOrder.First(x => Cost(x) == minimum), "Não é a mais barata na ordem do HUD");
+    }
+
+    private static void SetLevel(GameSaveData save, UpgradeKind kind, int level)
+    {
+        switch (kind)
+        {
+            case UpgradeKind.Attack: save.AttackLevel = level; break;
+            case UpgradeKind.Health: save.HealthLevel = level; break;
+            case UpgradeKind.Repair: save.RepairLevel = level; break;
+            case UpgradeKind.AttackSpeed: save.AttackSpeedLevel = level; break;
+            case UpgradeKind.CriticalChance: save.CriticalChanceLevel = level; break;
+            case UpgradeKind.CriticalDamage: save.CriticalDamageLevel = level; break;
+            default: save.SpecialLevel = level; break;
+        }
+    }
+
+    private static void DefeatMessages()
+    {
+        EconomyRules rules = EconomyChecks.Rules();
+        var save = new GameSaveData { Gold = 1000000 };
+        var sim = new IdleCombatSimulation(EconomyChecks.Configuration(rules), save, "prado_cristalino", 7);
+        Require(GameplayHudModel.DefeatAdvice(sim, "Broca Rebite").EndsWith("Sua Broca Rebite é mais forte. Toque em TROCAR BROCA."), "Broca melhor não citada");
+        Require(GameplayHudModel.TryRecommendUpgrade(save, rules, out UpgradeKind kind), "Sem compra");
+        Require(GameplayHudModel.DefeatAdvice(sim).EndsWith("melhorar " + GameplayHudModel.UpgradeTitle(kind) + "."), "Compra divergente");
+    }
+
+    // O driver é do Unity; aqui fica a sequência de domínio que ele executa.
+    private static void SwitchModeKeepsResources()
+    {
+        EconomyRules rules = EconomyChecks.Rules();
+        CombatConfiguration config = EconomyChecks.Configuration(rules);
+        var save = new GameSaveData { Gold = 500, Crystals = 7, Chests = 2, Keys = 3, HighestClearedStage = 12, CampaignStage = 13 };
+        var fight = new IdleCombatSimulation(config, save, "prado_cristalino", 7);
+        for (int i = 0; i < 40; i++) fight.Step(.05f);
+        Require(fight.IsActive, "Fixture encerrou a luta");
+        string Snapshot() => save.Gold + "/" + save.Crystals + "/" + save.Chests + "/" + save.Keys + "/" + save.HighestClearedStage + "/" +
+            save.Characters.Sum(x => x.TotalExperience);
+        string before = Snapshot();
+        save.ActiveRun = null;
+        Require(EconomyProgression.TrySelectTrainingStage(save, 5), "Treino recusado");
+        var training = new IdleCombatSimulation(config, save, "prado_cristalino", 8);
+        Require(training.Run.IsTraining && training.Run.CampaignStage == 5 && Snapshot() == before, "Treino alterou recursos");
+        save.ActiveRun = null;
+        save.CampaignStage = save.HighestClearedStage + 1;
+        var campaign = new IdleCombatSimulation(config, save, "prado_cristalino", 9);
+        Require(!campaign.Run.IsTraining && campaign.Run.CampaignStage == 13 && Snapshot() == before, "Retorno alterou recursos");
     }
 
     private static void UpgradeEligibility()

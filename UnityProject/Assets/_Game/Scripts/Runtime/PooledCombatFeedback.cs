@@ -21,6 +21,15 @@ namespace DigAndWonder
         private ObjectPool<GameObject> damageNumbers;
         private ObjectPool<GameObject> coins;
         private ObjectPool<GameObject> particles;
+        private const int ProjectileCapacity = 24, DamageCapacity = 32, CoinCapacity = 32, ParticleCapacity = 32, NumbersPerTarget = 3;
+        public static readonly Vector2 CommonImpact = new Vector2(96, 68), CriticalImpact = new Vector2(140, 99), HeavyImpact = new Vector2(180, 127);
+        public static readonly Color PlayerImpactTint = new Color(1f, .65f, .55f);
+        private static readonly Color CreamText = new Color(1f, .97f, .88f), GoldText = new Color(1f, .72f, .08f), CyanText = new Color(0f, .96f, .83f),
+            LightCyanText = new Color(.66f, 1f, .95f), CoralText = new Color(1f, .42f, .31f);
+        private static readonly float[] NumberSpread = { 0f, -34f, 30f, -16f, 44f };
+        private readonly Dictionary<GameObject, int> numberTargets = new Dictionary<GameObject, int>();
+        private readonly Dictionary<int, int> numberSequence = new Dictionary<int, int>();
+        private Sprite[] impactFrames;
         private RectTransform cave;
         private Sprite[] projectileFrames;
         private Material projectileMaterial;
@@ -39,10 +48,11 @@ namespace DigAndWonder
             goldSprite = coinSprite;
             feedbackFont = font;
             projectileFrames = BuildProjectileFrames();
-            projectiles = CreatePool("projectile", 24);
-            damageNumbers = CreatePool("damage", 32);
-            coins = CreatePool("coin", 8);
-            particles = CreatePool("particle", 32);
+            impactFrames = BuildImpactFrames();
+            projectiles = CreatePool("projectile", ProjectileCapacity);
+            damageNumbers = CreatePool("damage", DamageCapacity);
+            coins = CreatePool("coin", CoinCapacity);
+            particles = CreatePool("particle", ParticleCapacity);
         }
 
         private ObjectPool<GameObject> CreatePool(string kind, int capacity)
@@ -61,7 +71,7 @@ namespace DigAndWonder
             gameObject.transform.SetParent(cave, false);
             var rect = (RectTransform)gameObject.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = kind == "damage" ? new Vector2(150, 64) : kind == "projectile" ? new Vector2(76, 52) : new Vector2(44, 44);
+            rect.sizeDelta = kind == "damage" ? new Vector2(200, 64) : kind == "projectile" ? new Vector2(100, 68) : new Vector2(44, 44);
             var image = gameObject.GetComponent<Image>();
             image.raycastTarget = false;
             if (kind == "projectile")
@@ -72,7 +82,11 @@ namespace DigAndWonder
                 framePlayer.Configure(image, projectileFrames);
             }
             else if (kind == "coin") image.sprite = goldSprite;
-            else if (kind == "particle") image.sprite = Resources.Load<Sprite>("Art/Workshop/core");
+            else if (kind == "particle")
+            {
+                image.preserveAspect = true;
+                image.material = projectileMaterial;
+            }
             gameObject.GetComponent<CanvasGroup>().interactable = false;
             gameObject.GetComponent<CanvasGroup>().blocksRaycasts = false;
             if (kind == "damage")
@@ -97,6 +111,8 @@ namespace DigAndWonder
         {
             item.SetActive(true);
             item.transform.localScale = Vector3.one;
+            item.transform.localRotation = Quaternion.identity;
+            item.transform.SetAsLastSibling();
             item.GetComponent<CanvasGroup>().alpha = 1f;
             DOTween.Kill(item.GetComponent<RectTransform>());
             DOTween.Kill(item.GetComponent<CanvasGroup>());
@@ -106,6 +122,7 @@ namespace DigAndWonder
         private void OnRelease(GameObject item)
         {
             projectileTargets.Remove(item);
+            numberTargets.Remove(item);
             if (activeTweens.TryGetValue(item, out Tween tween))
             {
                 activeTweens.Remove(item);
@@ -148,12 +165,29 @@ namespace DigAndWonder
             return frames;
         }
 
+        private Sprite[] BuildImpactFrames()
+        {
+            Texture2D texture = Resources.Load<Texture2D>("Art/Projectiles/drill_projectile");
+            if (texture == null) return System.Array.Empty<Sprite>();
+            // Terceira linha da folha (a de baixo): impacto, explosão, quebra e fragmentos.
+            int cellWidth = texture.width / 4;
+            int cellHeight = texture.height / 3;
+            var frames = new Sprite[4];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                frames[i] = Sprite.Create(texture, new Rect(i * cellWidth, 0, cellWidth, cellHeight), new Vector2(0.5f, 0.5f), 100f);
+                frames[i].name = "drill_impact_" + i;
+            }
+            return frames;
+        }
+
         public void Handle(CombatEvent combatEvent)
         {
-            if (combatEvent.Type == CombatEventType.PlayerDefeated ||
-                combatEvent.Type == CombatEventType.StageCleared ||
-                combatEvent.Type == CombatEventType.RunStarted)
+            if (combatEvent.Type == CombatEventType.PlayerDefeated || combatEvent.Type == CombatEventType.RunStarted)
                 CancelAll();
+            // Na vitória o último impacto, número e moedas continuam visíveis.
+            else if (combatEvent.Type == CombatEventType.StageCleared)
+                Cancel(activeProjectiles, projectiles);
 
             switch (combatEvent.Type)
             {
@@ -161,20 +195,14 @@ namespace DigAndWonder
                     AnimateProjectile(combatEvent);
                     break;
                 case CombatEventType.Hit:
-                    ShowDamage(combatEvent.Amount, combatEvent.EntityId, combatEvent.Text == "CRÍTICO!");
-                    break;
-                case CombatEventType.GoldAwarded:
-                    ShowCoin(combatEvent.Amount, combatEvent.EntityId);
-                    break;
-                case CombatEventType.ProjectileImpact:
-                    ShowImpact(enemyPoint(combatEvent.EntityId));
+                    ShowHitNumber(combatEvent);
                     break;
                 case CombatEventType.PlayerDamaged:
-                    ShowImpact(playerPoint());
-                    ShowDamage(combatEvent.Amount, 0, false);
+                    ShowImpact(playerPoint(), CommonImpact, PlayerImpactTint);
+                    // À direita da broca, abaixo da barra de vida.
+                    ShowNumber("-" + Amount(combatEvent.Amount), 0, playerPoint() + new Vector2(48, -20), 38, CoralText);
                     break;
                 case CombatEventType.EnemyDefeated:
-                    ShowImpact(enemyPoint(combatEvent.EntityId));
                     CancelTarget(combatEvent.EntityId);
                     break;
                 case CombatEventType.ProjectileDissipated:
@@ -183,72 +211,167 @@ namespace DigAndWonder
             }
         }
 
+        private static GameObject Take(ObjectPool<GameObject> pool, List<GameObject> active, int capacity, System.Action<GameObject> release)
+        {
+            // Cheio: reaproveita o mais antigo em vez de criar objetos novos em combate.
+            if (active.Count >= capacity) release(active[0]);
+            GameObject item = pool.Get();
+            active.Add(item);
+            return item;
+        }
+
+        private void Release(GameObject item, List<GameObject> active, ObjectPool<GameObject> pool)
+        {
+            if (!active.Remove(item)) return;
+            pool.Release(item);
+        }
+
         private void AnimateProjectile(CombatEvent combatEvent)
         {
-            GameObject item = projectiles.Get();
-            activeProjectiles.Add(item);
+            GameObject item = Take(projectiles, activeProjectiles, ProjectileCapacity, old => Release(old, activeProjectiles, projectiles));
             bool enemyShot = combatEvent.Text.Contains("inimigo");
+            int id = combatEvent.EntityId;
             var rect = item.GetComponent<RectTransform>();
-            rect.anchoredPosition = enemyShot ? enemyPoint(combatEvent.EntityId) : playerPoint();
-            item.GetComponent<Image>().color = enemyShot ? new Color(1f, 0.55f, 0.45f) : Color.white;
-            rect.localScale = new Vector3(enemyShot ? -1 : 1, 1, 1);
-            rect.localRotation = Quaternion.identity;
-            Vector2 target = enemyShot ? playerPoint() : enemyPoint(combatEvent.EntityId);
-            if (!enemyShot) projectileTargets[item] = combatEvent.EntityId;
+            Vector2 origin = enemyShot ? enemyPoint(id) : playerPoint();
+            rect.anchoredPosition = origin;
+            rect.sizeDelta = enemyShot ? new Vector2(84, 57) : new Vector2(100, 68);
+            item.GetComponent<Image>().color = enemyShot ? CoralText : Color.white;
+            if (!enemyShot) projectileTargets[item] = id;
             float duration = Mathf.Max(0.01f, combatEvent.Amount);
-            var tween = rect.DOAnchorPos(target, duration).SetEase(Ease.Linear);
+            Aim(rect, (enemyShot ? playerPoint() : enemyPoint(id)) - origin);
+            // O alvo anda enquanto o tiro voa: o destino é relido a cada quadro.
+            var tween = DOVirtual.Float(0f, 1f, duration, t =>
+            {
+                Vector2 target = enemyShot ? playerPoint() : enemyPoint(id);
+                Vector2 next = Vector2.Lerp(origin, target, t);
+                Aim(rect, target - rect.anchoredPosition);
+                rect.anchoredPosition = next;
+            }).SetEase(Ease.Linear);
             activeTweens[item] = tween;
-            tween.OnComplete(() => { activeTweens.Remove(item); activeProjectiles.Remove(item); projectiles.Release(item); });
+            tween.OnComplete(() => { activeTweens.Remove(item); Release(item, activeProjectiles, projectiles); });
+            if (!enemyShot) ShowMuzzle(origin);
         }
 
-        private void ShowDamage(float amount, int entityId, bool critical)
+        private static void Aim(RectTransform rect, Vector2 direction)
         {
-            GameObject item = damageNumbers.Get();
-            activeDamage.Add(item);
+            if (direction.sqrMagnitude < 1f) return;
+            float side = direction.x < 0 ? -1f : 1f;
+            rect.localScale = new Vector3(side, 1, 1);
+            rect.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y * side, direction.x * side) * Mathf.Rad2Deg);
+        }
+
+        private static string Amount(float amount) => GameplayHudModel.Number(System.Math.Ceiling(amount));
+
+        private void ShowHitNumber(CombatEvent e)
+        {
+            string text = Amount(e.Amount);
+            float size = 34;
+            Color color = CreamText;
+            if (e.Text == "CRÍTICO!") { text += "!"; size = 48; color = GoldText; }
+            else if (e.Text.StartsWith("Especial")) { size = 44; color = CyanText; }
+            else if (e.Text.StartsWith("Estilhaço")) { size = 28; color = LightCyanText; }
+            ShowNumber(text, e.EntityId, enemyPoint(e.EntityId) + new Vector2(0, 45), size, color);
+        }
+
+        /// <summary>Alvo 0 é a broca. No máximo três números vivos por alvo, espalhados em sequência fixa.</summary>
+        private void ShowNumber(string text, int target, Vector2 point, float size, Color color)
+        {
+            int alive = 0;
+            GameObject oldest = null;
+            foreach (GameObject other in activeDamage)
+                if (numberTargets.TryGetValue(other, out int owner) && owner == target)
+                {
+                    if (oldest == null) oldest = other;
+                    alive++;
+                }
+            if (alive >= NumbersPerTarget) Release(oldest, activeDamage, damageNumbers);
+
+            GameObject item = Take(damageNumbers, activeDamage, DamageCapacity, old => Release(old, activeDamage, damageNumbers));
+            numberTargets[item] = target;
+            numberSequence.TryGetValue(target, out int index);
+            numberSequence[target] = index + 1;
             item.GetComponent<Image>().color = Color.clear;
-            item.GetComponentInChildren<TextMeshProUGUI>().text = "-" + Mathf.CeilToInt(amount) + (critical ? "!" : "");
-            item.GetComponentInChildren<TextMeshProUGUI>().color = critical ? new Color(1f, 0.4f, 0.37f) : new Color(1f, 0.88f, 0.59f);
-            Vector2 point = entityId == 0 ? playerPoint() : enemyPoint(entityId);
-            point.y += 45;
-            AnimatePopup(item, point, 0.72f, damageNumbers, activeDamage);
+            var label = item.GetComponentInChildren<TextMeshProUGUI>();
+            label.text = text;
+            label.fontSize = size;
+            label.color = color;
+            point.x += NumberSpread[index % NumberSpread.Length];
+            AnimatePopup(item, point, 0.72f);
         }
 
-        private void ShowCoin(float amount, int entityId)
+        private void ShowMuzzle(Vector2 point)
         {
-            GameObject item = coins.Get();
-            activeCoins.Add(item);
-            item.GetComponent<Image>().color = new Color(1f, 0.77f, 0.24f);
-            AnimatePopup(item, enemyPoint(entityId), 0.58f, coins, activeCoins);
-        }
-
-        private void ShowImpact(Vector2 point)
-        {
-            GameObject item = particles.Get();
-            activeParticles.Add(item);
-            item.GetComponent<Image>().color = new Color(0.62f, 0.94f, 0.8f, 0.94f);
+            if (impactFrames.Length == 0) return;
+            GameObject item = Take(particles, activeParticles, ParticleCapacity, old => Release(old, activeParticles, particles));
+            var image = item.GetComponent<Image>();
+            image.sprite = impactFrames[0];
+            image.color = Color.white;
             RectTransform rect = item.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(76, 56);
             rect.anchoredPosition = point;
             var sequence = DOTween.Sequence();
-            sequence.Append(rect.DOScale(1.9f, 0.24f).SetEase(Ease.OutBack));
-            sequence.Join(item.GetComponent<CanvasGroup>().DOFade(0f, 0.24f));
+            sequence.AppendInterval(.04f);
+            sequence.Append(item.GetComponent<CanvasGroup>().DOFade(0f, .06f));
             activeTweens[item] = sequence;
-            sequence.OnComplete(() => { activeTweens.Remove(item); activeParticles.Remove(item); particles.Release(item); });
+            sequence.OnComplete(() => { activeTweens.Remove(item); Release(item, activeParticles, particles); });
         }
 
-        private void AnimatePopup(GameObject item, Vector2 position, float duration, ObjectPool<GameObject> pool, List<GameObject> active)
+        /// <summary>Explosão, quebra e fragmentos: três quadros de 55 ms.</summary>
+        public void ShowImpact(Vector2 point, Vector2 size, Color tint)
+        {
+            if (impactFrames.Length < 4) return;
+            GameObject item = Take(particles, activeParticles, ParticleCapacity, old => Release(old, activeParticles, particles));
+            var image = item.GetComponent<Image>();
+            image.color = tint;
+            image.sprite = impactFrames[1];
+            RectTransform rect = item.GetComponent<RectTransform>();
+            rect.sizeDelta = size;
+            rect.anchoredPosition = point;
+            rect.localRotation = Quaternion.Euler(0, 0, Random.Range(-15f, 15f));
+            var sequence = DOTween.Sequence();
+            sequence.AppendInterval(.055f);
+            sequence.AppendCallback(() => image.sprite = impactFrames[2]);
+            sequence.AppendInterval(.055f);
+            sequence.AppendCallback(() => image.sprite = impactFrames[3]);
+            sequence.Append(item.GetComponent<CanvasGroup>().DOFade(0f, .055f).SetEase(Ease.InQuad));
+            activeTweens[item] = sequence;
+            sequence.OnComplete(() => { activeTweens.Remove(item); Release(item, activeParticles, particles); });
+        }
+
+        /// <summary>Moedas saltam 40 px e voam até a carteira; o saldo segue a regra do combate.</summary>
+        public void CoinBurst(Vector2 from, Vector2 wallet, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                GameObject item = Take(coins, activeCoins, CoinCapacity, old => Release(old, activeCoins, coins));
+                item.GetComponent<Image>().sprite = goldSprite;
+                item.GetComponent<Image>().color = new Color(1f, 0.77f, 0.24f);
+                RectTransform rect = item.GetComponent<RectTransform>();
+                rect.anchoredPosition = from;
+                Vector2 hop = from + new Vector2((i - (count - 1) * .5f) * 22f, 40f);
+                var sequence = DOTween.Sequence();
+                sequence.Append(rect.DOAnchorPos(hop, .18f).SetEase(Ease.OutQuad));
+                sequence.AppendInterval(i * .035f);
+                sequence.Append(rect.DOAnchorPos(wallet, .42f).SetEase(Ease.InQuad));
+                sequence.Join(rect.DOScale(.6f, .42f));
+                activeTweens[item] = sequence;
+                sequence.OnComplete(() => { activeTweens.Remove(item); Release(item, activeCoins, coins); });
+            }
+        }
+
+        private void AnimatePopup(GameObject item, Vector2 position, float duration)
         {
             RectTransform rect = item.GetComponent<RectTransform>();
             rect.anchoredPosition = position;
             var sequence = DOTween.Sequence();
-            sequence.Append(rect.DOAnchorPosY(position.y + 76, duration).SetEase(Ease.OutCubic));
+            sequence.Append(rect.DOAnchorPosY(position.y + 90, duration).SetEase(Ease.OutCubic));
             sequence.Join(rect.DOScale(1.12f, duration * 0.32f).SetEase(Ease.OutBack));
             sequence.Join(item.GetComponent<CanvasGroup>().DOFade(0f, duration * 0.48f).SetDelay(duration * 0.52f));
             activeTweens[item] = sequence;
             sequence.OnComplete(() =>
             {
                 activeTweens.Remove(item);
-                active.Remove(item);
-                pool.Release(item);
+                Release(item, activeDamage, damageNumbers);
             });
         }
 
@@ -258,6 +381,7 @@ namespace DigAndWonder
             Cancel(activeDamage, damageNumbers);
             Cancel(activeCoins, coins);
             Cancel(activeParticles, particles);
+            numberSequence.Clear();
         }
 
         private void CancelTarget(int id)
@@ -302,6 +426,9 @@ namespace DigAndWonder
             if (projectileMaterial != null) Destroy(projectileMaterial);
             if (projectileFrames != null)
                 foreach (Sprite frame in projectileFrames)
+                    if (frame != null) Destroy(frame);
+            if (impactFrames != null)
+                foreach (Sprite frame in impactFrames)
                     if (frame != null) Destroy(frame);
         }
 

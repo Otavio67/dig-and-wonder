@@ -14,15 +14,38 @@ namespace DigAndWonder
     {
         private Button button;
         private bool pressed;
+        private float holdTimer;
+
+        /// <summary>Instante (tempo não escalado) do último toque registrado por este componente.</summary>
+        public static float LastPressTime { get; private set; }
+        /// <summary>Só registra o toque, sem afundar (fundo de painel).</summary>
+        public bool Silent;
+        /// <summary>Repetição ao segurar: começa após 400 ms e segue a cada 90 ms.</summary>
+        public System.Action HoldRepeat;
+        /// <summary>O toque atual já repetiu; o clique ao soltar deve ser ignorado.</summary>
+        public bool HeldRepeat { get; private set; }
 
         private void Awake() => button = GetComponent<Button>();
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (button != null && !button.interactable) return;
+            LastPressTime = Time.unscaledTime;
+            HeldRepeat = false;
+            if (Silent || button != null && !button.interactable) return;
             pressed = true;
+            holdTimer = .4f;
             transform.DOKill(false);
             transform.DOScale(.93f, .08f).SetEase(Ease.OutCubic).SetUpdate(true);
+        }
+
+        private void Update()
+        {
+            if (!pressed || HoldRepeat == null) return;
+            holdTimer -= Time.unscaledDeltaTime;
+            if (holdTimer > 0f) return;
+            holdTimer = .09f;
+            HeldRepeat = true;
+            HoldRepeat();
         }
 
         public void OnPointerUp(PointerEventData eventData) => Release();
@@ -39,6 +62,7 @@ namespace DigAndWonder
         private void OnDisable()
         {
             pressed = false;
+            if (Silent) return;
             transform.DOKill(false);
             transform.localScale = Vector3.one;
         }

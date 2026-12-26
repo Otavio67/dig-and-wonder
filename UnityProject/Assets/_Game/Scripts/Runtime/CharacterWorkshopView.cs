@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
@@ -24,6 +25,7 @@ namespace DigAndWonder
         private static readonly Color Cream = new Color(1f, 248f / 255, 231f / 255);
         private static readonly Color Steel = new Color(0.33f, 0.44f, 0.51f);
         private static readonly Color Dim = new Color(0.66f, 0.74f, 0.76f);
+        private static readonly Color Mint = new Color(0.36f, 0.86f, 0.68f);
         private static readonly CultureInfo Portuguese = CultureInfo.GetCultureInfo("pt-BR");
 
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
@@ -44,8 +46,8 @@ namespace DigAndWonder
         private TextMeshProUGUI characterName;
         private TextMeshProUGUI attackValue;
         private TextMeshProUGUI healthValue;
-        private TextMeshProUGUI attackPrice;
-        private TextMeshProUGUI healthPrice;
+        private PriceTag attackPrice;
+        private PriceTag healthPrice;
         private TextMeshProUGUI status;
         private TextMeshProUGUI lockSummary;
         private Image experienceFill;
@@ -63,7 +65,7 @@ namespace DigAndWonder
         private int upgradePage;
         private int powerPage;
         private readonly TextMeshProUGUI[] powerValues = new TextMeshProUGUI[2];
-        private readonly TextMeshProUGUI[] powerPrices = new TextMeshProUGUI[2];
+        private readonly PriceTag[] powerPrices = new PriceTag[2];
         private readonly Button[] powerButtons = new Button[2];
         private readonly Image[] powerFaces = new Image[2];
         private readonly Button[] treasureButtons = new Button[3];
@@ -77,8 +79,20 @@ namespace DigAndWonder
         private DrillSpriteSheetPlayer2D showcaseFrames;
         private Image garageImage;
         private int garageIndex;
-        private TextMeshProUGUI garagePage, garageDetails, garagePrice;
+        private TextMeshProUGUI garagePage, garageDetails, garageDescription, garagePrice;
+        private Image garageFace;
         private Button garageEquip;
+        private const float MessageSeconds = 3f;
+        private const float CoinSize = 30f;
+        private float statusUntil;
+        private bool statusShowsSaveError;
+
+        /// <summary>Botão de compra em duas linhas: ação em cima, moeda e preço embaixo.</summary>
+        private sealed class PriceTag
+        {
+            public TextMeshProUGUI Title, Price;
+            public Image Coin;
+        }
 
         public void Initialize(RectTransform parent, AutoBattleDriver battleDriver, Action returnToHub)
         {
@@ -95,9 +109,56 @@ namespace DigAndWonder
             BuildBackdrop();
             Build(returnToHub);
             UiTypography.Normalize(root, bodyFont, null);
+            FitLabels();
             UiPressFeedback.AttachAll(root);
             driver.CombatEventRaised += OnCombatEvent;
             Refresh();
+        }
+
+        // A normalização sobe o tamanho mínimo; textos dentro de arte precisam poder encolher um pouco mais.
+        private void FitLabels()
+        {
+            foreach (PriceTag tag in new[] { attackPrice, healthPrice, powerPrices[0], powerPrices[1] })
+            {
+                tag.Title.fontSizeMin = 20f;
+                tag.Price.fontSizeMin = 20f;
+            }
+            foreach (TextMeshProUGUI label in treasurePrices) label.fontSizeMin = 20f;
+            garagePrice.fontSizeMin = 20f;
+            garageDetails.fontSizeMin = 18f;
+            garageDescription.fontSizeMin = 18f;
+            characterName.fontSizeMin = 18f;
+        }
+
+        private static void MaxSize(TextMeshProUGUI label, float size)
+        {
+            label.fontSize = size;
+            label.fontSizeMax = size;
+        }
+
+        private PriceTag BuildPriceTag(Image face, TextMeshProUGUI title)
+        {
+            MaxSize(title, 22f);
+            var tag = new PriceTag { Title = title, Coin = Icon(face.transform, "coin", 0.5f, 0.36f, 0.5f, 0.36f) };
+            tag.Coin.rectTransform.sizeDelta = new Vector2(CoinSize, CoinSize);
+            tag.Price = Label(face.transform, "", 28, Gold, 0.12f, 0.22f, 0.88f, 0.50f, true);
+            tag.Price.textWrappingMode = TextWrappingModes.NoWrap;
+            tag.Price.margin = new Vector4(CoinSize + 6f, 0f, 0f, 0f);
+            return tag;
+        }
+
+        private static void SetPrice(PriceTag tag, string title, int? cost)
+        {
+            tag.Title.text = title;
+            tag.Title.rectTransform.anchorMin = new Vector2(0.12f, cost.HasValue ? 0.50f : 0.22f);
+            tag.Title.rectTransform.anchorMax = new Vector2(0.88f, cost.HasValue ? 0.76f : 0.78f);
+            tag.Coin.gameObject.SetActive(cost.HasValue);
+            tag.Price.gameObject.SetActive(cost.HasValue);
+            if (!cost.HasValue) return;
+            tag.Price.text = GameplayHudModel.Number(cost.Value);
+            // Moeda encostada no número; o conjunto fica centrado no botão.
+            tag.Price.ForceMeshUpdate(true);
+            tag.Coin.rectTransform.anchoredPosition = new Vector2(-tag.Price.GetRenderedValues(true).x * 0.5f, 0f);
         }
 
         private TMP_FontAsset LoadFont(string name, float outline)
@@ -135,6 +196,7 @@ namespace DigAndWonder
                 out TextMeshProUGUI ignoredCloseLabel, out Image closeFace);
             Icon(closeFace.transform, "close", 0.3f, 0.3f, 0.7f, 0.7f);
             characterName = Label(root, "BROCA PIONEIRA", 32, Cream, 0.045f, 0.877f, 0.63f, 0.910f, true, TextAlignmentOptions.Left);
+            characterName.textWrappingMode = TextWrappingModes.NoWrap;
             // Carteira em duas pílulas com ícone dedicado (moeda e cristal), sem palavras "ouro/cristais".
             RectTransform goldPill = Plate("Gold pill", root, Steel, 0.64f, 0.876f, 0.80f, 0.912f);
             Icon(goldPill, "coin", 0.03f, 0.08f, 0.30f, 0.92f);
@@ -160,8 +222,10 @@ namespace DigAndWonder
             lockSummary = Label(root, "Novas melhorias em preparação", 22, Dim, 0.05f, 0.193f, 0.95f, 0.217f, false);
             // Faixa escura atrás da mensagem de status: legível sobre o fundo ilustrado.
             Plate("Status plate", root, Steel, 0.04f, 0.116f, 0.62f, 0.192f);
-            status = Label(root, "Escolha uma melhoria para turbinar a broca.", 26, Cream,
-                0.055f, 0.12f, 0.61f, 0.19f, false, TextAlignmentOptions.Left);
+            status = Label(root, "", 26, Cream,
+                0.04f, 0.116f, 0.62f, 0.192f, false, TextAlignmentOptions.Left);
+            status.rectTransform.offsetMin = new Vector2(24f, 8f);
+            status.rectTransform.offsetMax = new Vector2(-24f, -8f);
             ButtonAt(root, "Return from workshop", "VOLTAR", Cyan, 0.64f, 0.116f, 0.96f, 0.191f, returnToHub,
                 out TextMeshProUGUI ignoredBackLabel, out Image ignoredBackFace);
             BuildNavigation();
@@ -181,13 +245,13 @@ namespace DigAndWonder
             // Idle discreto. O pedestal permanece fixo para transmitir contato com o chão.
             drill.gameObject.AddComponent<ProceduralAnimator2D>();
             Slot(chamber, "BROCA", "hud_drill", 0.015f, 0.53f, 0.22f, 0.97f,
-                "Ponta da Pioneira. A troca de peças estará disponível em uma próxima atualização.");
+                "BROCA: o dano vem da melhoria ATAQUE e da broca escolhida em BROCAS.");
             Slot(chamber, "CHASSI", "chassis", 0.015f, 0.06f, 0.22f, 0.50f,
-                "Chassi da Pioneira. A vida máxima já pode ser melhorada na aba Oficina.");
+                "CHASSI: sua vida vem da melhoria Blindagem. Troca de peças ainda não existe.");
             Slot(chamber, "MOTOR", "motor", 0.78f, 0.53f, 0.985f, 0.97f,
-                "Motor da Pioneira. Novos motores ainda estão em preparação.");
+                "MOTOR: sua velocidade vem da melhoria CADÊNCIA. Troca de motor ainda não existe.");
             Slot(chamber, "NÚCLEO", "core", 0.78f, 0.06f, 0.985f, 0.50f,
-                "Núcleo de cristal. A troca de núcleos ainda está em preparação.");
+                "NÚCLEO: o golpe especial vem da melhoria ESPECIAL. Troca de núcleo ainda não existe.");
         }
 
         private void Slot(RectTransform parent, string title, string icon, float x0, float y0, float x1, float y1, string message)
@@ -201,7 +265,7 @@ namespace DigAndWonder
             frame.raycastTarget = true;
             Button button = region.gameObject.AddComponent<Button>();
             button.targetGraphic = frame;
-            button.onClick.AddListener(() => status.text = message);
+            button.onClick.AddListener(() => SetStatus(message));
         }
 
         private void BuildModules()
@@ -230,26 +294,35 @@ namespace DigAndWonder
         private void BuildUpgradeRows()
         {
             BuildPager(panes[4], () => { upgradePage = (upgradePage + 3) % 4; Refresh(); },
-                () => { upgradePage = (upgradePage + 1) % 4; Refresh(); }, out upgradePageLabel);
+                () => { upgradePage = (upgradePage + 1) % 4; Refresh(); }, false, out upgradePageLabel);
             RectTransform attack = Plate("Attack row", panes[4], Steel, 0f, 0.37f, 1f, 0.73f);
             attackIcon = Icon(attack, "attack", 0.025f, 0.13f, 0.17f, 0.87f);
             attackValue = Label(attack, "ATQ", 27, Cream, 0.19f, 0.04f, 0.57f, 0.96f, false, TextAlignmentOptions.Left);
             attackButton = ButtonAt(attack, "Upgrade attack", "TURBINAR", Gold, 0.60f, 0.14f, 0.97f, 0.86f,
-                () => Purchase(VisibleUpgrade(0).Kind), out attackPrice, out attackFace);
+                () => Purchase(VisibleUpgrade(0).Kind, attackValue), out TextMeshProUGUI attackTitle, out attackFace);
+            attackPrice = BuildPriceTag(attackFace, attackTitle);
             RectTransform health = Plate("Health row", panes[4], Steel, 0f, 0.005f, 1f, 0.365f);
             healthIcon = Icon(health, "health", 0.025f, 0.13f, 0.17f, 0.87f);
             healthValue = Label(health, "VIDA", 27, Cream, 0.19f, 0.04f, 0.57f, 0.96f, false, TextAlignmentOptions.Left);
             healthButton = ButtonAt(health, "Upgrade health", "TURBINAR", Gold, 0.60f, 0.14f, 0.97f, 0.86f,
-                () => { if (VisibleUpgrade(1) != null) Purchase(VisibleUpgrade(1).Kind); }, out healthPrice, out healthFace);
-            attackPrice.fontSize = healthPrice.fontSize = 27;
+                () => { if (VisibleUpgrade(1) != null) Purchase(VisibleUpgrade(1).Kind, healthValue); }, out TextMeshProUGUI healthTitle, out healthFace);
+            healthPrice = BuildPriceTag(healthFace, healthTitle);
         }
 
-        private void BuildPager(RectTransform parent, Action previous, Action next, out TextMeshProUGUI label)
+        private void BuildPager(RectTransform parent, Action previous, Action next, bool atTop, out TextMeshProUGUI label)
         {
+            float y = atTop ? 1f : 0.875f;
+            float above = atTop ? 0f : 36f;
             // Setas compactas: antes eram blocos verdes altos que dominavam a página.
-            ButtonAt(parent, "Previous page", "<", Teal, 0, 0.80f, 0.17f, 0.95f, previous, out TextMeshProUGUI ignored, out Image face);
-            label = Label(parent, "1 / 4", 28, Cream, 0.19f, 0.80f, 0.81f, 0.95f, true);
-            ButtonAt(parent, "Next page", ">", Teal, 0.83f, 0.80f, 1, 0.95f, next, out ignored, out face);
+            Button left = ButtonAt(parent, "Previous page", "<", Teal, 0, y, 0.17f, y, previous, out TextMeshProUGUI ignored, out Image face);
+            label = Label(parent, "1 / 4", 28, Cream, 0.19f, y, 0.81f, y, true);
+            Button right = ButtonAt(parent, "Next page", ">", Teal, 0.83f, y, 1, y, next, out ignored, out face);
+            // Altura fixa: proporcional à página, as setas viravam blocos grandes em telas altas.
+            foreach (RectTransform rect in new[] { (RectTransform)left.transform, label.rectTransform, (RectTransform)right.transform })
+            {
+                rect.offsetMin = new Vector2(0f, above - 72f);
+                rect.offsetMax = new Vector2(0f, above);
+            }
         }
 
         private EconomyUpgradeRule VisibleUpgrade(int row)
@@ -261,27 +334,36 @@ namespace DigAndWonder
         private void BuildPowerRows()
         {
             BuildPager(panes[1], () => { powerPage = 1 - powerPage; Refresh(); },
-                () => { powerPage = 1 - powerPage; Refresh(); }, out powerPageLabel);
+                () => { powerPage = 1 - powerPage; Refresh(); }, true, out powerPageLabel);
+            // As duas linhas ocupam toda a página abaixo das setas.
+            RectTransform list = Region("Power list", panes[1], 0f, 0f, 1f, 1f);
+            list.offsetMax = new Vector2(0f, -PagerSpace);
             for (int row = 0; row < 2; row++)
             {
                 int index = row;
-                float bottom = row == 0 ? 0.37f : 0.005f;
-                RectTransform panel = Plate("Power row " + row, panes[1], Steel, 0, bottom, 1, bottom + 0.36f);
+                float bottom = row == 0 ? 0.508f : 0f;
+                RectTransform panel = Plate("Power row " + row, list, Steel, 0, bottom, 1, bottom + 0.492f);
                 // Ícone do poder em moldura própria: a linha deixa de ser só texto.
-                RectTransform badge = Plate("Power badge " + row, panel, new Color(.05f, .11f, .15f), 0.025f, 0.22f, 0.165f, 0.78f);
-                powerIcons[row] = Icon(badge, "attack", 0.1f, 0.1f, 0.9f, 0.9f);
-                powerValues[row] = Label(panel, "PODER", 27, Cream, 0.19f, 0.04f, 0.60f, 0.96f, false, TextAlignmentOptions.Left);
-                powerButtons[row] = ButtonAt(panel, "Buy power " + row, "APRENDER", Gold, 0.62f, 0.26f, 0.97f, 0.74f,
-                    () => BuyPower(index), out powerPrices[row], out powerFaces[row]);
-                powerPrices[row].fontSize = 27;
+                RectTransform badge = Plate("Power badge " + row, panel, new Color(.05f, .11f, .15f), 0.115f, 0.68f, 0.115f, 0.68f);
+                badge.sizeDelta = new Vector2(160f, 160f);
+                powerIcons[row] = Icon(badge, "attack", 0.06f, 0.06f, 0.94f, 0.94f);
+                powerValues[row] = Label(panel, "PODER", 32, Cream, 0.22f, 0.42f, 0.96f, 0.94f, false, TextAlignmentOptions.Left);
+                powerButtons[row] = ButtonAt(panel, "Buy power " + row, "APRENDER", Gold, 0.22f, 0.09f, 0.78f, 0.36f,
+                    () => BuyPower(index), out TextMeshProUGUI title, out powerFaces[row]);
+                powerPrices[row] = BuildPriceTag(powerFaces[row], title);
             }
         }
 
         private void BuyPower(int row)
         {
-            bool bought = driver.TryPurchasePower(driver.Economy.Powers[powerPage * 2 + row].Id);
+            AttackPowerRule power = driver.Economy.Powers[powerPage * 2 + row];
+            string equipped = driver.Profile.EquippedCharacterId;
+            double before = driver.EstimatedPower(equipped);
+            bool bought = driver.TryPurchasePower(power.Id);
             Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError : bought ? "Poder da broca melhorado e salvo!" : "Requer nível, ouro ou rank disponível.";
+            SetStatus(bought ? Gain(before, power.Name, EconomyProgression.PowerRank(driver.Profile, equipped, power.Id))
+                : "Requer nível de broca, ouro ou nível de poder disponível.");
+            if (bought) Celebrate(powerValues[row]);
         }
 
         private void BuildTreasury()
@@ -300,7 +382,7 @@ namespace DigAndWonder
                 Label(showcase, captions[i], 26, Gold, 0.05f, 0.03f, 0.95f, 0.25f, true);
                 treasureButtons[i] = ButtonAt(plate, "Treasury action " + i, "", i == 0 ? Gold : Teal,
                     left, 0.08f, left + 0.3f, 0.30f, actions[i], out treasurePrices[i], out Image face);
-                treasurePrices[i].fontSize = 25;
+                MaxSize(treasurePrices[i], 25f);
                 treasureFaces[i] = face;
             }
         }
@@ -309,19 +391,19 @@ namespace DigAndWonder
         {
             bool opened = driver.TryOpenChest(out ChestOpening reward);
             Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError : opened ? reward.Rarity + ": +" + reward.Gold + " ouro, +" + reward.Crystals + " cristais." : "Você precisa de um baú e uma chave.";
+            SetStatus(opened ? reward.Rarity + ": +" + reward.Gold + " ouro, +" + reward.Crystals + " cristais." : "Você precisa de um baú e uma chave.");
         }
 
         private void BuyKey()
         {
             bool bought = driver.TryPurchaseKey(); Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError : bought ? "Chave comprada e salva." : "Cristais insuficientes.";
+            SetStatus(bought ? "Chave comprada e salva." : "Cristais insuficientes.");
         }
 
         private void BuyGold()
         {
             bool bought = driver.TryPurchaseGoldPack(); Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError : bought ? "Reserva de ouro recebida e salva." : "Cristais insuficientes ou carteira cheia.";
+            SetStatus(bought ? "Reserva de ouro recebida e salva." : "Cristais insuficientes ou carteira cheia.");
         }
 
         private void BuildNavigation()
@@ -334,7 +416,7 @@ namespace DigAndWonder
                 int index = i == 2 ? 4 : i;
                 float left = 0.025f + i * 0.245f;
                 Button button = ButtonAt(tread, "Tab " + names[i], "", Teal, left, 0.10f, left + 0.235f, 0.96f,
-                    () => SelectTab(index), out TextMeshProUGUI ignoredLabel, out Image face);
+                    () => { SelectTab(index); Refresh(); }, out TextMeshProUGUI ignoredLabel, out Image face);
                 tabFaces[index] = face;
                 tabVisuals[index] = (RectTransform)button.transform;
                 Icon(face.transform, icons[i], 0.30f, 0.44f, 0.70f, 0.86f);
@@ -346,36 +428,46 @@ namespace DigAndWonder
         private void BuildGarage()
         {
             RectTransform pane = panes[3];
-            BuildPager(pane, () => BrowseGarage(-1), () => BrowseGarage(1), out garagePage);
+            BuildPager(pane, () => BrowseGarage(-1), () => BrowseGarage(1), true, out garagePage);
             // Cartão mais alto: nome, nível e descrição não encostam mais na borda superior.
-            RectTransform body = Plate("Drill catalog", pane, Steel, 0, 0.555f, 1, 0.77f);
-            RectTransform art = Region("Catalog Visual", body, 0.02f, 0.45f, 0.28f, 0.96f);
+            RectTransform body = Plate("Drill catalog", pane, Steel, 0, 0.555f, 1, 1f);
+            body.offsetMax = new Vector2(0f, -PagerSpace);
+            RectTransform art = Region("Catalog Visual", body, 0.02f, 0.34f, 0.42f, 0.97f);
             garageImage = art.gameObject.AddComponent<Image>();
             art.gameObject.AddComponent<DrillSpriteSheetPlayer2D>();
-            garageDetails = Label(body, "BROCAS", 28, Cream, 0.30f, 0.44f, 0.97f, 0.95f, false, TextAlignmentOptions.Left);
-            garageEquip = ButtonAt(body, "Equip character", "EQUIPAR", Cyan, 0.04f, 0.04f, 0.96f, 0.42f,
-                EquipGarageCharacter, out garagePrice, out Image face);
-            garagePrice.fontSize = 28;
+            garageDetails = Label(body, "BROCAS", 32, Cream, 0.44f, 0.62f, 0.97f, 0.95f, false, TextAlignmentOptions.Left);
+            garageDescription = Label(body, "", 26, Cream, 0.44f, 0.35f, 0.97f, 0.60f, false, TextAlignmentOptions.Left);
+            garageEquip = ButtonAt(body, "Equip character", "EQUIPAR", Teal, 0.04f, 0.04f, 0.96f, 0.30f,
+                EquipGarageCharacter, out garagePrice, out garageFace);
+            MaxSize(garagePrice, 28f);
         }
 
         private void BrowseGarage(int offset)
         {
             if (driver.CharacterCatalog.Length < 1) return;
             garageIndex = (garageIndex + offset + driver.CharacterCatalog.Length) % driver.CharacterCatalog.Length;
+            ShowDefaultStatus();
             Refresh();
         }
 
         private void EquipGarageCharacter()
         {
             CharacterCombatData definition = driver.CharacterCatalog[garageIndex];
+            bool cancelling = driver.QueuedCharacterId != null && definition.Id == driver.Profile.EquippedCharacterId;
+            double before = driver.EstimatedPower(driver.QueuedCharacterId ?? driver.Profile.EquippedCharacterId);
             bool queued = driver.TryQueueCharacter(definition.Id);
             bool equipped = !queued && driver.TryEquipCharacter(definition.Id);
             Refresh();
-            status.text = driver.IsSaveBlocked ? driver.LastSaveError
-                : queued ? definition.DisplayName + " entra em campo na próxima fase ou ao reiniciar."
-                : equipped
-                ? definition.DisplayName + " equipada. XP e poderes anteriores preservados."
-                : "Vença a fase indicada para liberar esta broca.";
+            string change = " Força: " + Force(before) + " para " + Force(driver.EstimatedPower(definition.Id)) + ".";
+            SetStatus(cancelling && (queued || equipped) ? "Troca cancelada. " + definition.DisplayName + " continua em campo."
+                : queued ? definition.DisplayName + " entra na próxima fase." + change
+                : equipped ? definition.DisplayName + " equipada." + change
+                : "Vença a fase indicada para liberar esta broca.");
+            if (queued || equipped)
+            {
+                Celebrate(garageDetails);
+                Hop(garageImage.rectTransform);
+            }
         }
 
         private void SelectTab(int index)
@@ -392,14 +484,72 @@ namespace DigAndWonder
             }
             if (lockSummary != null)
                 lockSummary.gameObject.SetActive(index == 0);
+            if (index == 3) SelectDrillToShow();
+            ShowDefaultStatus();
         }
 
-        private void Purchase(UpgradeKind kind)
+        // A página abre no que interessa decidir: a agendada, a melhor possuída ou a que está em campo.
+        private void SelectDrillToShow()
         {
+            if (driver.Profile == null) return;
+            string target = driver.QueuedCharacterId ?? (driver.HasBetterCharacter ? driver.BestCharacterId : driver.Profile.EquippedCharacterId);
+            for (int i = 0; i < driver.CharacterCatalog.Length; i++)
+                if (driver.CharacterCatalog[i].Id == target) { garageIndex = i; break; }
+        }
+
+        private void ShowDefaultStatus()
+        {
+            statusUntil = 0f;
+            statusShowsSaveError = driver.IsSaveBlocked;
+            status.text = statusShowsSaveError ? driver.LastSaveError
+                : selectedTab == 1 ? "Cada broca tem seus próprios poderes."
+                : selectedTab == 2 ? "Cada baú pede uma chave."
+                : selectedTab == 3 ? "Força compara vida e dano."
+                : "Melhorias valem para todas as brocas.";
+        }
+
+        private void SetStatus(string message)
+        {
+            ShowDefaultStatus();
+            if (statusShowsSaveError) return;
+            status.text = message;
+            statusUntil = Time.unscaledTime + MessageSeconds;
+        }
+
+        private void Purchase(UpgradeKind kind, TextMeshProUGUI value)
+        {
+            double before = driver.EstimatedPower(driver.Profile.EquippedCharacterId);
             bool purchased = driver.TryPurchaseUpgradeAtBase(kind);
             Refresh();
-            if (driver.IsSaveBlocked) status.text = driver.LastSaveError;
-            else status.text = purchased ? "Broca turbinada! Progresso salvo." : "Ouro insuficiente ou melhoria no máximo.";
+            SetStatus(purchased ? Gain(before, driver.Economy.Upgrade(kind).Name, EconomyProgression.Level(driver.Profile, kind))
+                : "Ouro insuficiente ou melhoria no máximo.");
+            if (purchased) Celebrate(value);
+        }
+
+        // Mostra a força quando ela muda; especial e autorreparo não entram nela e mostram o nível.
+        private string Gain(double before, string name, int level)
+        {
+            double after = driver.EstimatedPower(driver.Profile.EquippedCharacterId);
+            return after > before ? "Força subiu: " + Force(before) + " para " + Force(after) + "."
+                : name + " subiu para o nível " + level + ".";
+        }
+
+        private static string Force(double value) => value < 1000000 ? value.ToString("N0", Portuguese) : GameplayHudModel.Number(value);
+
+        private void Celebrate(TextMeshProUGUI value)
+        {
+            Transform target = value.transform;
+            target.DOKill();
+            target.localScale = Vector3.one;
+            target.DOScale(1.12f, 0.08f).SetLoops(2, LoopType.Yoyo).SetUpdate(true).SetLink(target.gameObject);
+            Hop(showcaseFallback.rectTransform);
+        }
+
+        private static void Hop(RectTransform target)
+        {
+            target.DOKill();
+            target.anchoredPosition = Vector2.zero;
+            target.DOAnchorPosY(8f, 0.11f).SetLoops(2, LoopType.Yoyo).SetUpdate(true).SetLink(target.gameObject);
         }
 
         public void ShowPower(int index)
@@ -411,18 +561,20 @@ namespace DigAndWonder
         public void Show(int tab = -1)
         {
             root.gameObject.SetActive(true);
-            status.text = "Melhorias são da oficina; XP e poderes pertencem a cada broca.";
-            if (tab >= 0 && tab < panes.Length) selectedTab = tab;
-            if (tab == 3)
-                for (int i = 0; i < driver.CharacterCatalog.Length; i++)
-                    if (driver.Profile != null && driver.Profile.EquippedCharacterId == driver.CharacterCatalog[i].Id) { garageIndex = i; break; }
-            SelectTab(selectedTab);
+            SelectTab(tab >= 0 && tab < panes.Length ? tab : 0);
             Refresh();
         }
 
         private void OnCombatEvent(CombatEvent combatEvent) => dirty = true;
         private void Update()
         {
+            if (driver.IsSaveBlocked)
+            {
+                statusShowsSaveError = true;
+                statusUntil = 0f;
+                status.text = driver.LastSaveError;
+            }
+            else if (statusShowsSaveError || statusUntil > 0f && Time.unscaledTime >= statusUntil) ShowDefaultStatus();
             // O evento pode ocorrer no meio da simulação; consulta só depois que o passo terminou.
             if (!dirty && lastReady == driver.IsReady) return;
             dirty = false;
@@ -448,6 +600,8 @@ namespace DigAndWonder
             CharacterLevelState level = driver.CurrentCharacterLevel;
             CharacterDefinition definition = driver.EquippedCharacterDefinition;
             characterName.text = definition != null ? definition.displayName.ToUpperInvariant() : "PERSONAGEM INDISPONÍVEL";
+            CharacterCombatData queuedDrill = Array.Find(driver.CharacterCatalog, x => x.Id == driver.QueuedCharacterId);
+            if (queuedDrill != null) characterName.text += "  •  PRÓXIMA: " + ShortName(queuedDrill);
             experienceLabel.text = "NÍVEL " + level.Level + (level.IsMaximum ? "  •  MÁXIMO" :
                 "  •  XP " + level.ExperienceInLevel + " / " + level.ExperienceToNextLevel);
             experienceFill.rectTransform.anchorMax = new Vector2(level.IsMaximum ? 1f : level.ExperienceToNextLevel > 0
@@ -465,13 +619,22 @@ namespace DigAndWonder
                 CharacterProgressData progress = CharacterProgression.Find(profile, option.Id);
                 bool owns = progress != null;
                 bool selected = profile.EquippedCharacterId == option.Id;
+                bool queuedOption = driver.QueuedCharacterId == option.Id;
+                bool keep = selected && driver.QueuedCharacterId != null;
                 bool active = driver.Simulation != null && driver.Simulation.IsActive;
                 garagePage.text = "BROCAS " + (garageIndex + 1) + " / " + driver.CharacterCatalog.Length;
                 garageImage.color = CharacterColor(option);
-                garageDetails.text = option.DisplayName + "\n" + (owns ? "NÍVEL " + CharacterProgression.GetLevel(progress, option.Experience).Level : "VENÇA A FASE " + option.UnlockStage) +
-                    " • ATQ BASE x" + Number(option.AttackMultiplier) + "\n" + option.Description;
-                garagePrice.text = !owns ? "BLOQUEADA • FASE " + option.UnlockStage : selected ? "EQUIPADA" : driver.QueuedCharacterId == option.Id ? "ENTRA NA PRÓXIMA FASE" : active ? "USAR NA PRÓXIMA FASE" : "EQUIPAR";
-                garageEquip.interactable = driver.IsReady && owns && !selected && driver.QueuedCharacterId != option.Id;
+                double force = driver.EstimatedPower(option.Id);
+                garageDetails.text = option.DisplayName + "\n<size=80%>" +
+                    (owns ? "NÍVEL " + CharacterProgression.GetLevel(progress, option.Experience).Level + " • FORÇA " + Force(force)
+                        : "VENÇA A FASE " + option.UnlockStage + " • FORÇA A PARTIR DE " + Force(force)) +
+                    "\n" + Comparison(option, force) + "</size>";
+                garageDescription.text = option.Description;
+                garagePrice.text = !owns ? "BLOQUEADA • FASE " + option.UnlockStage : queuedOption ? "ENTRA NA PRÓXIMA FASE"
+                    : keep ? "MANTER ESTA" : selected ? "EQUIPADA" : active ? "USAR NA PRÓXIMA FASE" : "EQUIPAR";
+                garagePrice.color = queuedOption ? Gold : Cream;
+                garageEquip.interactable = driver.IsReady && owns && !queuedOption && (!selected || keep);
+                Paint(garageFace, garageEquip.interactable ? Teal : Steel);
                 RefreshArsenal();
             }
             float specialDamage = balance.specialAbility.damage * driver.CurrentStats.AttackDamage / balance.drillAttackDamage *
@@ -496,8 +659,9 @@ namespace DigAndWonder
                 bool locked = level.Level < power.UnlockLevel;
                 bool maximum = rank >= power.MaximumRank;
                 powerIcons[i].sprite = SpriteFor(PowerIcons[(powerPage * 2 + i) % PowerIcons.Length]);
-                powerValues[i].text = power.Name + "  " + rank + "/" + power.MaximumRank + "\n" + power.Description;
-                powerPrices[i].text = locked ? "REQUER\nNV. " + power.UnlockLevel : maximum ? "MÁXIMO" : "MELHORAR\n" + power.Cost(rank) + " OURO";
+                powerValues[i].text = power.Name + "  " + rank + "/" + power.MaximumRank + "\n<size=81%>" + power.Description.Replace("por rank", "por nível") + "</size>";
+                SetPrice(powerPrices[i], locked ? "REQUER\nNV. " + power.UnlockLevel : maximum ? "MÁXIMO" : "MELHORAR",
+                    locked || maximum ? (int?)null : power.Cost(rank));
                 powerButtons[i].interactable = driver.IsReady && !locked && !maximum && profile.Gold >= power.Cost(rank);
                 Paint(powerFaces[i], powerButtons[i].interactable ? Teal : Steel);
             }
@@ -516,7 +680,24 @@ namespace DigAndWonder
             if (driver.IsSaveBlocked) status.text = driver.LastSaveError;
         }
 
-        private void ConfigureEconomyRow(int row, Button button, Image face, TextMeshProUGUI price, TextMeshProUGUI value)
+        private static string ShortName(CharacterCombatData character) => character.DisplayName.Replace("Broca ", "");
+
+        // Compara com a broca que vai jogar: a agendada ou, sem fila, a equipada.
+        private string Comparison(CharacterCombatData option, double force)
+        {
+            string referenceId = driver.QueuedCharacterId ?? driver.Profile.EquippedCharacterId;
+            CharacterCombatData reference = Array.Find(driver.CharacterCatalog, x => x.Id == referenceId);
+            if (reference == null) return string.Empty;
+            if (option.Id == referenceId) return Tinted("MESMA BROCA", Dim);
+            double current = driver.EstimatedPower(referenceId);
+            int percent = current > 0 ? (int)Math.Round((force / current - 1) * 100) : 0;
+            if (percent == 0) return Tinted("MESMA FORÇA QUE A " + ShortName(reference).ToUpperInvariant(), Dim);
+            return Tinted((percent > 0 ? "+" : "\u2212") + Math.Abs(percent) + "% que a " + ShortName(reference), percent > 0 ? Mint : Coral);
+        }
+
+        private static string Tinted(string text, Color color) => "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + text + "</color>";
+
+        private void ConfigureEconomyRow(int row, Button button, Image face, PriceTag price, TextMeshProUGUI value)
         {
             EconomyUpgradeRule rule = VisibleUpgrade(row);
             value.transform.parent.gameObject.SetActive(rule != null);
@@ -526,7 +707,8 @@ namespace DigAndWonder
             bool locked = EconomyProgression.WorkshopLevel(driver.Profile, driver.Economy.Experience) < rule.UnlockLevel;
             bool maximum = level >= rule.MaximumLevel;
             value.text = "<b>" + rule.Name + "  " + level + "/" + rule.MaximumLevel + "</b>\n" + rule.Description.Replace(" (multiplicativo)", "");
-            price.text = locked ? "REQUER\nNV. " + rule.UnlockLevel : maximum ? "MÁXIMO" : "TURBINAR\n" + rule.Cost(level) + " OURO";
+            SetPrice(price, locked ? "REQUER\nNV. " + rule.UnlockLevel : maximum ? "MÁXIMO" : "TURBINAR",
+                locked || maximum ? (int?)null : rule.Cost(level));
             button.interactable = driver.IsReady && !locked && !maximum && driver.Profile.Gold >= rule.Cost(level);
             Paint(face, button.interactable ? Teal : Steel);
         }

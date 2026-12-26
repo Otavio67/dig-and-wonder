@@ -135,7 +135,9 @@ namespace DigAndWonder
                 case "tap": yield return Tap(new Vector2(Number(words[0]), Screen.height - Number(words[1])), log); break;
                 case "drag": yield return Drag(new Vector2(Number(words[0]), Screen.height - Number(words[1])), new Vector2(Number(words[2]), Screen.height - Number(words[3])), log); break;
                 case "click":
-                    Button[] matches = Buttons().Where(b => Matches(b, rest)).ToArray();
+                    // Área menor primeiro: o botão específico ganha do fundo clicável de uma janela.
+                    Button[] matches = Buttons().Where(b => Matches(b, rest) || b.name == rest)
+                        .OrderBy(b => ((RectTransform)b.transform).rect.width * ((RectTransform)b.transform).rect.height).ToArray();
                     if (matches.Length == 0) { log.AppendLine("nenhum botão visível com \"" + rest + "\""); break; }
                     if (matches.Length > 1) log.AppendLine(matches.Length + " botões combinam; usei o primeiro. Use tap x y para outro.");
                     yield return Tap(Center(matches[0]), log);
@@ -256,6 +258,8 @@ namespace DigAndWonder
             ? Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(FilePath)) : new Dictionary<string, string>());
         public static string GetString(string key, string fallback) => Values.TryGetValue(key, out string value) ? value : fallback;
         public static void SetString(string key, string value) => Values[key] = value;
+        public static bool HasKey(string key) => Values.ContainsKey(key);
+        public static void SetInt(string key, int value) => Values[key] = value.ToString(CultureInfo.InvariantCulture);
         public static float GetFloat(string key, float fallback) => Values.TryGetValue(key, out string value) ? float.Parse(value, CultureInfo.InvariantCulture) : fallback;
         public static void SetFloat(string key, float value) => Values[key] = value.ToString(CultureInfo.InvariantCulture);
         public static void Save()

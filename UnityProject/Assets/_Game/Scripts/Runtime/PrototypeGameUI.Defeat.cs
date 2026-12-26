@@ -41,10 +41,15 @@ namespace DigAndWonder
             RectTransform card=MakeArtPanel("Defeat summary",defeatPopup,Color.white,"menu_background",.055f,.13f,.945f,.87f);
             TextMeshProUGUI title=MakeLabel("Defeat title",card,"BROCA AVARIADA!",48,Gold,new Vector2(.09f,.85f),new Vector2(.91f,.94f),TextAlignmentOptions.Center);
             if(startFont!=null)title.font=startFont;title.outlineWidth=.10f;title.outlineColor=Ink;
-            MakeIconSprite(card,FindResourceSprite("Art/Drill/drill_pioneira","action_03"),.33f,.735f,.67f,.85f,Color.white);
             var run=driver.Simulation.Run;
+            CharacterCombatData used=Array.Find(driver.CharacterCatalog,item=>item.Id==driver.Simulation.ActiveCharacterId);
+            Image portrait=MakeIconSprite(card,FindResourceSprite("Art/Drill/drill_pioneira","action_03"),.33f,.735f,.67f,.85f,
+                used==null?Color.white:new Color(used.TintR,used.TintG,used.TintB));
+            // O quadro tem um triângulo solto à esquerda; o preenchimento a partir da direita o recorta.
+            portrait.type=Image.Type.Filled;portrait.fillMethod=Image.FillMethod.Horizontal;
+            portrait.fillOrigin=(int)Image.OriginHorizontal.Right;portrait.fillAmount=.90f;
             int seconds=(int)run.ElapsedSeconds;
-            string[] names={"TEMPO","TIROS","INIMIGOS","ONDAS"};
+            string[] names={"TEMPO","TIROS","DERROTADOS","ONDAS"};
             string[] values={(seconds/60).ToString("00")+":"+(seconds%60).ToString("00"),run.ShotsFired.ToString(),run.EnemiesDefeated.ToString(),run.WavesCleared.ToString()};
             string[] icons={"stat_time","stat_projectile","stat_enemy","stat_waves"};
             for(int i=0;i<4;i++)
@@ -53,25 +58,30 @@ namespace DigAndWonder
                 RectTransform stat=MakeArtPanel("Statistic "+names[i],card,Color.white,"defeat_stat_card_v3",x,y,x+.415f,y+.13f);
                 stat.GetComponent<Image>().preserveAspect=true;
                 MakeIcon(stat,icons[i],.085f,.12f,.405f,.88f,Color.white);
-                MakeLabel("Stat name",stat,names[i],22,Gold,new Vector2(.45f,.58f),new Vector2(.94f,.82f),TextAlignmentOptions.Left);
+                TextMeshProUGUI statName=MakeLabel("Stat name",stat,names[i],22,Gold,new Vector2(.43f,.58f),new Vector2(.95f,.82f),TextAlignmentOptions.Left);
+                statName.textWrappingMode=TextWrappingModes.NoWrap;
                 MakeLabel("Stat value",stat,values[i],46,Cream,new Vector2(.45f,.18f),new Vector2(.94f,.57f),TextAlignmentOptions.Left);
             }
             DefeatPlate(card,.15f,.368f,.85f,.452f);
             defeatAdvice=MakeLabel("Defeat advice",card,"",26,Cream,new Vector2(.17f,.372f),new Vector2(.83f,.448f),TextAlignmentOptions.Center);
             RefreshDefeatAdvice();
-            RectTransform revive=MakeArtActionButton("Continue with ad",card,"CONTINUAR\nAnúncio em breve",25,.07f,.24f,.49f,.355f,()=>{},"hud_panel");
+            RectTransform revive=MakeArtActionButton("Continue with ad",card,"CONTINUAR\nAnúncio em breve",22,.07f,.248f,.37f,.347f,()=>{},"hud_panel");
             revive.GetComponent<Button>().interactable=false;
             revive.GetComponent<Image>().color=new Color(.18f,.23f,.29f);
-            MakeArtActionButton("Accept defeat",card,"TENTAR DE NOVO",27,.51f,.24f,.93f,.355f,RestartAfterDefeat,"hud_panel");
+            MakeArtActionButton("Accept defeat",card,"TENTAR DE NOVO",30,.40f,.24f,.93f,.355f,RestartAfterDefeat,"hud_panel");
             // Saídas reais da derrota: fortalecer, trocar de broca ou treinar. Abrir a oficina suspende a contagem.
             DefeatOption(card,"MELHORAR",.07f,()=>OpenWorkshopFromDefeat(0),true);
-            DefeatOption(card,"TROCAR\nBROCA",.36f,()=>OpenWorkshopFromDefeat(3),driver.Profile.Characters.Count>1);
+            DefeatOption(card,"TROCAR\nBROCA",.36f,()=>OpenWorkshopFromDefeat(3),driver.Profile.Characters.Count>1,driver.HasBetterCharacter);
             bool canReturn=run.IsTraining && driver.Profile.HighestClearedStage<driver.Economy.MaximumStage;
             DefeatOption(card,canReturn?"VOLTAR À\nCAMPANHA":"TREINAR",.65f,()=>LeaveDefeat(canReturn?driver.TryReturnToCampaign():driver.TryStartTraining()),canReturn || driver.Profile.HighestClearedStage>0);
             DefeatPlate(card,.17f,.045f,.83f,.10f);
             defeatCountdown=MakeLabel("Defeat timer",card,"",24,Gold,new Vector2(.18f,.047f),new Vector2(.82f,.098f),TextAlignmentOptions.Center);
             UiTypography.Normalize(defeatPopup, hudFont, labelFont);
             UiPressFeedback.AttachAll(defeatPopup);
+            // Um toque fora dos botões suspende a contagem (adicionado depois para a janela não afundar ao toque).
+            Button hold=defeatPopup.gameObject.AddComponent<Button>();
+            hold.transition=Selectable.Transition.None;
+            hold.onClick.AddListener(()=>defeatHold=true);
             defeatPopup.SetAsLastSibling();
             card.localScale=new Vector3(.90f,.90f,1);
             card.DOScale(1,.22f).SetEase(Ease.OutBack);
@@ -82,7 +92,7 @@ namespace DigAndWonder
             if(defeatPopup==null || !defeatPopup.gameObject.activeSelf)return;
             if(driver.IsSaveBlocked){defeatCountdown.text="Não foi possível salvar. Seu progresso está preservado.";return;}
             if(driver.Profile.Gold!=defeatAdviceGold)RefreshDefeatAdvice();
-            if(defeatHold){defeatCountdown.text="Tente de novo quando estiver pronto";return;}
+            if(defeatHold){defeatCountdown.text="Toque em TENTAR DE NOVO quando quiser";return;}
             defeatRemaining=Math.Max(0,defeatRemaining-Time.unscaledDeltaTime);
             defeatCountdown.text="Reiniciando em "+Mathf.CeilToInt(defeatRemaining)+"s";
             if(defeatRemaining<=0)RestartAfterDefeat();
@@ -92,18 +102,19 @@ namespace DigAndWonder
         {
             defeatAdviceGold=driver.Profile.Gold;
             // Uma frase por linha, para não encostar nas ferragens do fundo.
-            defeatAdvice.text=GameplayHudModel.DefeatAdvice(driver.Simulation).Replace(". ",".\n");
+            string better=driver.HasBetterCharacter?Array.Find(driver.CharacterCatalog,item=>item.Id==driver.BestCharacterId)?.DisplayName:null;
+            defeatAdvice.text=GameplayHudModel.DefeatAdvice(driver.Simulation,better).Replace(". ",".\n");
         }
 
         /// <summary>Fundo escuro que mantém o texto legível sobre o cenário ilustrado.</summary>
         private void DefeatPlate(RectTransform card,float left,float bottom,float right,float top)
             => MakeArtPanel("Defeat plate",card,new Color(.025f,.07f,.12f,.92f),"hud_panel",left,bottom,right,top);
 
-        private void DefeatOption(RectTransform card,string text,float left,UnityEngine.Events.UnityAction action,bool available)
+        private void DefeatOption(RectTransform card,string text,float left,UnityEngine.Events.UnityAction action,bool available,bool highlight=false)
         {
             RectTransform option=MakeArtActionButton("Defeat option",card,text,23,left,.12f,left+.28f,.23f,action,"hud_panel");
             Image face=option.GetComponent<Image>();
-            if(uiAssetSprites.TryGetValue("skin_tab",out Sprite skin)){face.sprite=skin;face.type=Image.Type.Sliced;face.preserveAspect=false;}
+            if(uiAssetSprites.TryGetValue(highlight?"skin_action":"skin_tab",out Sprite skin)){face.sprite=skin;face.type=Image.Type.Sliced;face.preserveAspect=false;}
             face.color=available?Color.white:new Color(.45f,.5f,.55f);
             option.GetComponent<Button>().interactable=available;
         }

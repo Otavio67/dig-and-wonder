@@ -11,6 +11,7 @@ namespace DigAndWonder
         private MotionState state;
         private Tween currentTween;
         private Transform visual;
+        private bool heavyAttack;
 
         private void Awake() => visual = transform;
         private void OnEnable() => BeginIdle();
@@ -20,6 +21,7 @@ namespace DigAndWonder
             if (state == MotionState.Death) return;
             Interrupt();
             state = MotionState.Action;
+            heavyAttack = heavy;
             Vector3 punch = heavy ? new Vector3(0.2f, -0.12f, 0f) : new Vector3(0.11f, -0.07f, 0f);
             currentTween = visual.DOPunchScale(punch, heavy ? 0.34f : 0.22f, heavy ? 6 : 4, 0.65f).SetUpdate(true);
             currentTween.OnComplete(BeginIdle);
@@ -27,9 +29,10 @@ namespace DigAndWonder
 
         public void PlayImpact()
         {
-            if (state == MotionState.Death) return;
+            if (state == MotionState.Death || (state == MotionState.Action && heavyAttack)) return;
             Interrupt();
             state = MotionState.Action;
+            heavyAttack = false;
             currentTween = visual.DOPunchScale(new Vector3(-0.09f, 0.06f, 0f), 0.2f, 4, 0.72f).SetUpdate(true);
             currentTween.OnComplete(BeginIdle);
         }

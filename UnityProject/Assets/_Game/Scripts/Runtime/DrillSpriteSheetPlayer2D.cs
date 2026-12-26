@@ -30,6 +30,7 @@ namespace DigAndWonder
         private bool walking;
         private bool defeated;
         private float frameDuration = 0.14f;
+        private bool heavyAttack;
 
         public bool IsReady { get; private set; }
 
@@ -46,14 +47,11 @@ namespace DigAndWonder
             idleFrames = ResolveFrames(byName, IdleNames);
             walkFrames = ResolveFrames(byName, WalkNames);
             actionFrames = ResolveFrames(byName, ActionNames);
-            impactFrames = new Sprite[2];
-            if (actionFrames.Length >= 4)
-            {
-                impactFrames[0] = actionFrames[2];
-                impactFrames[1] = actionFrames[3];
-            }
             IsReady = HasAllFrames(idleFrames) && HasAllFrames(walkFrames) && HasAllFrames(actionFrames);
             if (!IsReady) return;
+            // action_02 tem um disparo desenhado no ar: fica fora. O clarão do tiro é efeito do pool.
+            impactFrames = new[] { actionFrames[3] };
+            actionFrames = new[] { actionFrames[0], actionFrames[1], actionFrames[1], actionFrames[0] };
 
             image.raycastTarget = false;
             image.preserveAspect = true;
@@ -91,12 +89,14 @@ namespace DigAndWonder
         public void PlayAttack(bool heavy)
         {
             if (!IsReady) return;
+            heavyAttack = heavy;
             SetClip(actionFrames, heavy ? 0.09f : 0.075f, true);
         }
 
         public void PlayImpact()
         {
-            if (!IsReady) return;
+            // O dano recebido não interrompe um especial em curso.
+            if (!IsReady || defeated || (heavyAttack && oneShot && currentFrames == actionFrames)) return;
             SetClip(impactFrames, 0.09f, true);
         }
 
@@ -105,11 +105,11 @@ namespace DigAndWonder
             if (!IsReady) return;
             defeated = true;
             walking = false;
-            currentFrames = new[] { actionFrames[3] };
+            currentFrames = impactFrames;
             frameIndex = 0;
             frameTimer = 0f;
             oneShot = false;
-            image.sprite = currentFrames[0];
+            Show(currentFrames[0]);
         }
 
         private void Update()
@@ -132,7 +132,7 @@ namespace DigAndWonder
                 frameIndex = 0;
             }
 
-            image.sprite = currentFrames[frameIndex];
+            Show(currentFrames[frameIndex]);
         }
 
         private void SetClip(Sprite[] frames, float duration, bool playOnce)
@@ -142,7 +142,21 @@ namespace DigAndWonder
             frameTimer = 0f;
             frameIndex = 0;
             oneShot = playOnce;
-            image.sprite = frames[0];
+            Show(frames[0]);
+        }
+
+        // action_03 traz à esquerda a ponta do projétil da célula vizinha: corta 10% sem mover a broca.
+        private void Show(Sprite sprite)
+        {
+            image.sprite = sprite;
+            if (sprite == impactFrames[0])
+            {
+                image.type = Image.Type.Filled;
+                image.fillMethod = Image.FillMethod.Horizontal;
+                image.fillOrigin = (int)Image.OriginHorizontal.Right;
+                image.fillAmount = .90f;
+            }
+            else image.type = Image.Type.Simple;
         }
 
         private static Sprite[] ResolveFrames(Dictionary<string, Sprite> byName, string[] names)

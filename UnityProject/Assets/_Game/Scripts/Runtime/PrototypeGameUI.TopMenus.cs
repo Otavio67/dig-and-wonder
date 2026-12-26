@@ -91,7 +91,7 @@ namespace DigAndWonder
             topContent.DOScale(1f,.16f).SetEase(Ease.OutCubic);
             if (page.StartsWith("perfil")) ShowProfilePage(page);
             else if (page.StartsWith("loja")) ShowStorePage(page);
-            else if (page == "equipamentos") { topTitle.text = "EQUIPAMENTOS"; TopText("EQUIPAMENTOS\n\nOs espaços de equipamento estão em preparação. Acesse a Oficina para acompanhar sua broca e seus poderes.", .08f, .25f, .92f, .75f, 28); }
+            else if (page == "equipamentos") ShowEquipmentPage();
             else ShowSettingsPage();
             UiTypography.Normalize(topContent, hudFont, labelFont);
             UiPressFeedback.AttachAll(topContent);
@@ -129,8 +129,9 @@ namespace DigAndWonder
                     float y=.335f-i*.097f;
                     RectTransform row=MakeArtPanel("Profile stat "+i,topContent,Color.white,"skin_stat",.04f,y,.96f,y+.09f);
                     MakeIcon(row,icons[i],.025f,.16f,.15f,.84f,Color.white);
-                    MakeLabel("Profile stat name",row,names[i],19,Gold,new Vector2(.23f,.54f),new Vector2(.94f,.84f),TextAlignmentOptions.Left);
-                    MakeLabel("Profile stat value",row,values[i],26,Cream,new Vector2(.23f,.18f),new Vector2(.94f,.54f),TextAlignmentOptions.Left);
+                    TextMeshProUGUI statName=MakeLabel("Profile stat name",row,names[i],18,Gold,new Vector2(.23f,.50f),new Vector2(.94f,.82f),TextAlignmentOptions.Left);
+                    statName.rectTransform.offsetMin=statName.rectTransform.offsetMax=new Vector2(0,-4);
+                    MakeLabel("Profile stat value",row,values[i],24,Cream,new Vector2(.23f,.14f),new Vector2(.94f,.50f),TextAlignmentOptions.Left);
                 }
             }
             else if (page == "perfil-equip")
@@ -143,13 +144,17 @@ namespace DigAndWonder
                     int rank = EconomyProgression.PowerRank(profile, profile.EquippedCharacterId, rule.Id);
                     powers += "\n" + rule.Name + "  Nv. " + rank;
                 }
-                TopText("BROCA EQUIPADA\n" + drill + "  •  Nv. " + driver.CurrentCharacterLevel.Level + "\n\nMELHORIAS\nATQ  Nv. " + profile.AttackLevel + "    VIDA  Nv. " + profile.HealthLevel + "\nCADÊNCIA  Nv. " + profile.AttackSpeedLevel + "    REPARO  Nv. " + profile.RepairLevel + "\n\nPODERES DA BROCA" + powers + "\n\nDESCOBERTAS  " + profile.DiscoveryStages.Count + " / " + DiscoveryCatalog.Entries.Count, .06f, .16f, .94f, .84f, 25);
+                TopPlate(.07f, .15f, .93f, .86f);
+                TopText("BROCA EQUIPADA\n" + drill + "  •  Nv. " + driver.CurrentCharacterLevel.Level + "\n\nMELHORIAS\nATQ  Nv. " + profile.AttackLevel + "    VIDA  Nv. " + profile.HealthLevel + "\nCADÊNCIA  Nv. " + profile.AttackSpeedLevel + "    REPARO  Nv. " + profile.RepairLevel + "\n\nPODERES DA BROCA" + powers + "\n\nDESCOBERTAS  " + profile.DiscoveryStages.Count + " / " + DiscoveryCatalog.Entries.Count, .12f, .17f, .88f, .84f, 25);
                 TopButton("ABRIR OFICINA", .20f, .04f, .80f, .13f, () => { topModal.gameObject.SetActive(false); OpenProgression(); });
             }
             else
             {
-                MakeIconSprite(topContent, FindResourceSprite("Art/Drill/drill_pioneira", "idle_00"), .25f, .46f, .75f, .84f, Color.white);
-                TopText("RETRATO PIONEIRA\nO retrato inicial está selecionado. Novas opções de personalização poderão ser desbloqueadas futuramente.", .08f, .17f, .92f, .44f, 26);
+                CharacterCombatData drill = driver.EquippedCharacter;
+                MakeIconSprite(topContent, FindResourceSprite("Art/Drill/drill_pioneira", "idle_00"), .25f, .46f, .75f, .84f,
+                    drill == null ? Color.white : new Color(drill.TintR, drill.TintG, drill.TintB));
+                TopPlate(.08f, .22f, .92f, .42f);
+                TopText((drill == null ? "" : drill.DisplayName.ToUpperInvariant() + "\n") + "Seu retrato acompanha a broca em uso.", .12f, .24f, .88f, .40f, 26).alignment = TextAlignmentOptions.Center;
             }
         }
 
@@ -159,26 +164,69 @@ namespace DigAndWonder
             string[] tabs = { "OFERTAS", "CRISTAIS", "PACOTES", "BAÚS", "CAIXAS" };
             string[] pages = { "loja-suprimentos", "loja-cristais", "loja-pacotes", "loja-baus", "loja-loot" };
             for(int i=0;i<tabs.Length;i++){ string target=pages[i]; float x=i<3?.015f+i*.325f:.18f+(i-3)*.325f; float y=i<3?.92f:.83f; TopButton(tabs[i],x,y,x+.31f,y+.07f,()=>ShowTopPage(target),page==target); }
-            TopText("CARTEIRA  " + driver.Profile.Crystals + " cristais  •  " + driver.Profile.Gold + " ouro", .05f,.75f,.95f,.81f,26);
+            WalletPill("crystal", driver.Profile.Crystals, .10f, .49f);
+            WalletPill("gold_coin", driver.Profile.Gold, .51f, .90f);
             if(page=="loja-baus" || page=="loja-loot")
             {
-                Image chest=MakeIcon(topContent,"product_chest",.18f,.43f,.82f,.79f,Color.white);
-                chest.transform.DOScale(1.04f,1.1f).SetLoops(-1,LoopType.Yoyo).SetEase(Ease.InOutSine);
                 bool loot=page=="loja-loot";
-                TopText(loot?"CAIXA DE SUPRIMENTOS\n"+driver.Economy.GoldPackCrystalCost+" cristais • recompensa aleatória":"SEUS BAÚS  "+driver.Profile.Chests+"   CHAVES  "+driver.Profile.Keys,.08f,.31f,.94f,.43f,26);
-                TopButton(loot?"ABRIR COM CRISTAIS":"ABRIR BAÚ",.16f,.17f,.84f,.29f,()=>OpenStoreChest(loot));
-                TopButton("VER RECOMPENSAS E CHANCES",.10f,.04f,.90f,.14f,ShowChestOdds);
+                Image chest=MakeIcon(topContent,"product_chest",.20f,.47f,.80f,.74f,loot?new Color(.75f,.85f,1f):Color.white);
+                chest.transform.DOScale(1.04f,1.1f).SetLoops(-1,LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(chest.gameObject);
+                if(loot)
+                {
+                    TopPlate(.08f,.375f,.92f,.465f);
+                    TopText("CAIXA DE SUPRIMENTOS\nRecompensa aleatória",.12f,.38f,.88f,.46f,26).alignment=TextAlignmentOptions.Center;
+                }
+                else
+                {
+                    CountPill("nav_chests","SEUS BAÚS",driver.Profile.Chests,.07f,.495f);
+                    CountPill("key","CHAVES",driver.Profile.Keys,.505f,.93f);
+                }
+                int cost=driver.Economy.GoldPackCrystalCost;
+                string reason=null;
+                if(loot){if(driver.Profile.Crystals<cost)reason="Cristais insuficientes.";}
+                else if(driver.Profile.Chests<1)reason="Vença um guardião para ganhar um baú.";
+                else if(driver.Profile.Keys<1)reason="Falta 1 chave. Compre em OFERTAS.";
+                if(reason!=null)
+                {
+                    TopPlate(.08f,.295f,.92f,.365f);
+                    TopText(reason,.12f,.30f,.88f,.36f,26).alignment=TextAlignmentOptions.Center;
+                }
+                RectTransform open=MakeArtActionButton("Open chest",topContent,loot?"ABRIR  "+cost:"ABRIR BAÚ",30,.16f,.17f,.84f,.285f,()=>OpenStoreChest(loot),"hud_panel");
+                InsetButtonLabel(open,loot?.22f:.10f,.90f);
+                if(loot)MakeIcon(open,"crystal",.12f,.22f,.24f,.78f,Color.white);
+                if(reason!=null)
+                {
+                    open.GetComponent<Button>().interactable=false;
+                    open.GetComponent<Image>().color=new Color(.40f,.45f,.50f);
+                }
+                TopButton("VER CHANCES",.20f,.04f,.80f,.14f,ShowChestOdds);
                 return;
             }
             if(page=="loja-suprimentos")
             {
                 StoreCard("CHAVE DE BAÚ","Uma chave para seus baús", "nav_chests",driver.Economy.KeyCrystalCost+" cristais",.05f,.41f,.49f,.74f,()=>{bool ok=driver.TryPurchaseKey(); StoreMessage(ok?"Chave recebida!":"Cristais insuficientes ou compra indisponível.");});
                 StoreCard("RESERVA DE OURO","Melhore sua expedição", "gold_coin",driver.Economy.GoldPackCrystalCost+" cristais",.51f,.41f,.95f,.74f,()=>{bool ok=driver.TryPurchaseGoldPack();StoreMessage(ok?"Ouro recebido!":"Cristais insuficientes ou compra indisponível.");});
-                TopText("Cristais são conquistados nas fases. As trocas usam o saldo da sua expedição.",.08f,.14f,.92f,.34f,25);
+                TopPlate(.08f,.16f,.92f,.32f);
+                TopText("Cristais são conquistados nas fases. As trocas usam o saldo da sua expedição.",.12f,.17f,.88f,.31f,25).alignment=TextAlignmentOptions.Center;
                 return;
             }
             string[] labels=page=="loja-cristais"?new[]{"BOLSA DE CRISTAIS","CAIXA DE CRISTAIS","COFRE DE CRISTAIS","RESERVA CRISTALINA"}:new[]{"KIT EXPLORADOR","KIT OFICINA","KIT DESCOBERTA","KIT EXPEDIÇÃO"};
-            for(int i=0;i<4;i++){float x=.05f+(i%2)*.46f;float y=i<2?.41f:.05f;StoreCard(labels[i],"Prévia de oferta",page=="loja-cristais"?"core":"nav_chests","EM BREVE",x,y,x+.44f,y+.33f,()=>StoreMessage("Esta oferta ainda não está disponível nesta versão."));}
+            for(int i=0;i<4;i++){float x=.05f+(i%2)*.46f;float y=i<2?.41f:.05f;StoreCard(labels[i],null,page=="loja-cristais"?"core":"nav_chests","EM BREVE",x,y,x+.44f,y+.33f,null);}
+        }
+
+        private void WalletPill(string icon, int value, float x0, float x1)
+        {
+            RectTransform pill = MakeArtPanel("Wallet pill", topContent, new Color(.03f, .08f, .11f, .90f), "hud_panel", x0, .748f, x1, .815f);
+            MakeIcon(pill, icon, .07f, .16f, .28f, .84f, Color.white);
+            MakeLabel("Wallet value", pill, GameplayHudModel.Number(value), 28, Cream, new Vector2(.32f, .10f), new Vector2(.90f, .90f), TextAlignmentOptions.Center);
+        }
+
+        private void CountPill(string icon, string name, int value, float x0, float x1)
+        {
+            RectTransform pill = MakeArtPanel("Count pill", topContent, new Color(.03f, .08f, .11f, .90f), "hud_panel", x0, .375f, x1, .465f);
+            MakeIcon(pill, icon, .06f, .14f, .30f, .86f, Color.white);
+            MakeLabel("Count name", pill, name, 22, Gold, new Vector2(.32f, .20f), new Vector2(.72f, .80f), TextAlignmentOptions.Left);
+            MakeLabel("Count value", pill, GameplayHudModel.Number(value), 32, Cream, new Vector2(.72f, .14f), new Vector2(.93f, .86f), TextAlignmentOptions.Center);
         }
 
         private void ShowSettingsPage()
@@ -189,13 +237,12 @@ namespace DigAndWonder
             MakeArtPanel("Volume plate", topContent, new Color(.03f, .08f, .11f, .86f), "hud_panel", .06f, .59f, .94f, .88f);
             MakeArtPanel("Info plate", topContent, new Color(.03f, .08f, .11f, .86f), "hud_panel", .06f, .07f, .94f, .32f);
             TopText("VOLUME GERAL\n" + volume + "%", .10f, .70f, .50f, .86f, 30);
-            TopButton("−", .51f, .70f, .71f, .85f, () => ChangeVolume(-.1f));
-            TopButton("+", .73f, .70f, .93f, .85f, () => ChangeVolume(.1f));
+            TopButton("−", .49f, .70f, .69f, .85f, () => ChangeVolume(-.1f));
+            TopButton("+", .71f, .70f, .91f, .85f, () => ChangeVolume(.1f));
             TopText("Sua preferência de volume é salva neste aparelho.", .08f, .60f, .92f, .68f, 23);
             TopButton("MEU PERFIL",.09f,.47f,.91f,.58f,()=>OpenTopMenu("perfil-info"));
             TopButton("COMO JOGAR", .09f, .34f, .49f, .45f, () => { topModal.gameObject.SetActive(false); OpenHelp(); });
-            // Fecha pelo caminho normal (retoma o cenário) e o álbum volta a pausar o combate no mesmo quadro.
-            TopButton("ÁLBUM", .51f, .34f, .91f, .45f, () => { CloseTopMenu(); OpenAlbum(); });
+            TopButton("ÁLBUM", .51f, .34f, .91f, .45f, OpenAlbumFromSettings);
             TopText("IDIOMA  Português (Brasil)\n\nVERSÃO  " + Application.version + "\n\nID LOCAL  " + localPlayerId, .10f, .09f, .90f, .30f, 24);
         }
 

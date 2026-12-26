@@ -1,3 +1,5 @@
+// Como no Editor, Random sem qualificação é o da Unity, apesar dos usings implícitos.
+global using Random = UnityEngine.Random;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -5,7 +7,7 @@ using System.Collections.Generic;
 namespace UnityEngine
 {
     public class TextAsset : Object { public string text; }
-    public class Object { public static void DontDestroyOnLoad(Object target) { } public static void Destroy(Object target) { } public static void DestroyImmediate(Object target) { } public static T FindFirstObjectByType<T>() where T : Object => null; }
+    public class Object { public static void DontDestroyOnLoad(Object target) { } public static void Destroy(Object target) { } public static void Destroy(Object target, float delay) { } public static void DestroyImmediate(Object target) { } public static T FindFirstObjectByType<T>() where T : Object => null; }
     public class ScriptableObject : Object
     {
         public static T CreateInstance<T>() where T : ScriptableObject => (T)Activator.CreateInstance(typeof(T));
@@ -33,15 +35,15 @@ namespace UnityEngine
         public GameObject(string name, params Type[] components) { }
         public Transform transform;
         public string tag;
-        public bool activeSelf;
+        public bool activeSelf, activeInHierarchy;
         public T AddComponent<T>() where T : Component, new() => new T();
         public T GetComponent<T>() where T : class => null;
         public T GetComponentInChildren<T>() where T : class => null;
         public void SetActive(bool active) { }
     }
-    public class Transform : Component { public Transform parent; public Vector3 localPosition, localScale; public Quaternion localRotation; public void SetParent(Transform parent, bool worldPositionStays) { } public Transform Find(string path) => null; public void SetAsFirstSibling() { } public void SetAsLastSibling() { } public int GetSiblingIndex() => 0; public void SetSiblingIndex(int index) { } public int childCount; public Transform GetChild(int index) => null; }
+    public class Transform : Component { public Transform parent; public Vector3 localPosition, localScale; public Quaternion localRotation; public void SetParent(Transform parent, bool worldPositionStays) { } public Transform Find(string path) => null; public void SetAsFirstSibling() { } public void SetAsLastSibling() { } public Vector3 TransformPoint(Vector3 point) => point; public Vector3 InverseTransformPoint(Vector3 point) => point; public int GetSiblingIndex() => 0; public void SetSiblingIndex(int index) { } public int childCount; public Transform GetChild(int index) => null; }
     public class RectTransform : Transform { public Rect rect; public Vector2 anchorMin, anchorMax, offsetMin, offsetMax, anchoredPosition, sizeDelta, pivot; }
-    public struct Quaternion { public static Quaternion identity => new Quaternion(); }
+    public struct Quaternion { public static Quaternion identity => new Quaternion(); public static Quaternion Euler(float x, float y, float z) => new Quaternion(); }
     public enum SpriteMeshType { FullRect }
     public struct Vector4 { public Vector4(float x,float y,float z,float w) { } }
     public class Sprite : Object
@@ -55,7 +57,7 @@ namespace UnityEngine
     public enum TextureFormat { RGBA32 }
     public enum TextureWrapMode { Clamp }
     public struct Color32 { public byte r,g,b,a; public Color32(byte r,byte g,byte b,byte a) { this.r=r;this.g=g;this.b=b;this.a=a; } }
-    public class Texture2D : Object { public int width = 1, height = 1; public Texture2D(int w,int h,TextureFormat f,bool mip) {} public Color32[] GetPixels32()=>null; public void SetPixels32(Color32[] p) {} public void Apply() {} public bool Reinitialize(int w,int h)=>true; public byte[] EncodeToPNG()=>null; }
+    public class Texture2D : Object { public TextureWrapMode wrapMode; public int width = 1, height = 1; public Texture2D(int w,int h,TextureFormat f,bool mip) {} public Color32[] GetPixels32()=>null; public void SetPixels32(Color32[] p) {} public void Apply() {} public bool Reinitialize(int w,int h)=>true; public byte[] EncodeToPNG()=>null; }
     public static class ImageConversion { public static bool LoadImage(Texture2D t,byte[] b)=>true; }
     public class Material : Object
     {
@@ -77,6 +79,7 @@ namespace UnityEngine
         public float xMin, yMin, xMax, yMax;
         public float width => xMax - xMin;
         public float height => yMax - yMin;
+        public Vector2 center => new Vector2((xMin + xMax) * .5f, (yMin + yMax) * .5f);
         public Rect(float x, float y, float width, float height)
         { xMin = x; yMin = y; xMax = x + width; yMax = y + height; }
     }
@@ -112,15 +115,25 @@ namespace UnityEngine
         public static Color magenta => new Color(1f, 0f, 1f, 1f);
         public static Color clear => new Color(0f, 0f, 0f, 0f);
         public static Color white => new Color(1f, 1f, 1f, 1f);
+        public static Color Lerp(Color a, Color b, float t) => a;
+        public static Color operator *(Color a, Color b) => new Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a * b.a);
         public static bool operator ==(Color left, Color right) => left.r == right.r && left.g == right.g && left.b == right.b && left.a == right.a;
         public static bool operator !=(Color left, Color right) => !(left == right);
         public override bool Equals(object obj) => obj is Color other && this == other;
         public override int GetHashCode() => HashCode.Combine(r, g, b, a);
     }
-    public struct Vector2 { public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } public static Vector2 zero => new Vector2(); public static Vector2 one => new Vector2(1, 1); }
-    public struct Vector3 { public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } public static Vector3 one => new Vector3(1, 1, 1); }
+    public struct Vector2 { public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } public static Vector2 zero => new Vector2(); public static Vector2 one => new Vector2(1, 1);
+        public float sqrMagnitude => x * x + y * y;
+        public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a;
+        public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
+        public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
+        public static Vector2 operator *(Vector2 a, float d) => new Vector2(a.x * d, a.y * d);
+        public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0);
+        public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y); }
+    public struct Vector3 { public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } public static Vector3 one => new Vector3(1, 1, 1); public static Vector3 zero => new Vector3(); }
     public static class ColorUtility
     {
+        public static string ToHtmlStringRGB(Color color) => string.Empty;
         public static bool TryParseHtmlString(string html, out Color color) { color = default; return !string.IsNullOrEmpty(html); }
     }
     public static class Resources
@@ -139,10 +152,21 @@ namespace UnityEngine
         public static bool isBatchMode => true;
     }
     public sealed class WaitForSecondsRealtime { public WaitForSecondsRealtime(float seconds) { } }
-    public static class Time { public static float deltaTime; public static float unscaledDeltaTime; public static float unscaledTime; }
+    public static class Time { public static float deltaTime; public static float unscaledDeltaTime; public static float unscaledTime; public static float time; }
     public static class Mathf
     {
         public static float Sin(float value) => (float)Math.Sin(value);
+        public const float PI = 3.14159274f;
+        public const float Rad2Deg = 57.29578f, Deg2Rad = 0.0174532924f;
+        public static float Sqrt(float value) => (float)Math.Sqrt(value);
+        public static float Cos(float value) => (float)Math.Cos(value);
+        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x);
+        public static float Pow(float value, float power) => (float)Math.Pow(value, power);
+        public static float Abs(float value) => Math.Abs(value);
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+        public static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
+        public static int Min(int left, int right) => Math.Min(left, right);
+        public static float SmoothDamp(float current, float target, ref float velocity, float smoothTime, float maxSpeed, float deltaTime) => target;
         public static int RoundToInt(float value) => (int)Math.Round(value); public static int CeilToInt(float value) => (int)Math.Ceiling(value);
         public static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
         public static float Clamp01(float value) => Clamp(value, 0f, 1f);
@@ -152,9 +176,10 @@ namespace UnityEngine
         public static int Max(int left, int right) => Math.Max(left, right);
         public static int Abs(int value) => Math.Abs(value);
     }
+    public static class Random { public static float Range(float min, float max) => min; public static int Range(int min, int max) => min; }
     public static class AudioListener { public static float volume; }
     public static class GUIUtility { public static string systemCopyBuffer; }
-    public static class PlayerPrefs { public static float GetFloat(string key, float fallback) => fallback; public static string GetString(string key, string fallback) => fallback; public static void SetString(string key, string value) { } public static void SetFloat(string key, float value) { } public static void Save() { } }
+    public static class PlayerPrefs { public static float GetFloat(string key, float fallback) => fallback; public static string GetString(string key, string fallback) => fallback; public static void SetString(string key, string value) { } public static void SetFloat(string key, float value) { } public static void SetInt(string key, int value) { } public static int GetInt(string key, int fallback = 0) => fallback; public static bool HasKey(string key) => false; public static void Save() { } }
     public class Shader : Object { public static Shader Find(string name) => new Shader(); }
     public static class Debug
     {
@@ -193,7 +218,9 @@ namespace UnityEngine.UI
     public class GraphicRaycaster : UnityEngine.Component { }
     public class Graphic : UnityEngine.Component { public UnityEngine.Color color; public bool raycastTarget; public UnityEngine.RectTransform rectTransform; }
     public class Outline : UnityEngine.Component { public UnityEngine.Color effectColor; public UnityEngine.Vector2 effectDistance; }
-    public class Image : Graphic { public enum Type { Simple, Sliced } public Type type; public UnityEngine.Sprite sprite; public bool preserveAspect; public UnityEngine.Material material; }
+    public class Image : Graphic { public enum Type { Simple, Sliced, Tiled, Filled } public Type type;
+        public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 } public FillMethod fillMethod;
+        public enum OriginHorizontal { Left, Right } public int fillOrigin; public float fillAmount; public bool fillClockwise; public UnityEngine.Sprite sprite; public bool preserveAspect; public UnityEngine.Material material; }
     public class AspectRatioFitter : UnityEngine.Component
     {
         public enum AspectMode { None, WidthControlsHeight, HeightControlsWidth, FitInParent, EnvelopeParent }
@@ -222,10 +249,12 @@ namespace UnityEngine.UI
         public bool horizontal, vertical, inertia;
         public MovementType movementType;
         public float scrollSensitivity, verticalNormalizedPosition;
+        public void StopMovement() { }
     }
     public class CanvasGroup : UnityEngine.Component { public float alpha; public bool interactable, blocksRaycasts; }
     public struct ColorBlock { public UnityEngine.Color normalColor, highlightedColor, pressedColor, selectedColor, disabledColor; }
-    public class Button : UnityEngine.Component { public Graphic targetGraphic; public bool interactable = true; public ColorBlock colors; public ButtonClickedEvent onClick = new ButtonClickedEvent(); public sealed class ButtonClickedEvent { public void AddListener(UnityAction action) { } } }
+    public class Selectable : UnityEngine.Component { public enum Transition { None, ColorTint, SpriteSwap, Animation } public Transition transition; }
+    public class Button : Selectable { public Graphic targetGraphic; public bool interactable = true; public ColorBlock colors; public ButtonClickedEvent onClick = new ButtonClickedEvent(); public sealed class ButtonClickedEvent { public void AddListener(UnityAction action) { } } }
 }
 
 namespace UnityEngine.Events { public delegate void UnityAction(); }
@@ -234,7 +263,7 @@ namespace TMPro
 {
     using UnityEngine.UI;
     public enum TextAlignmentOptions { Left, Right, Center }
-    public enum TextWrappingModes { Normal }
+    public enum TextWrappingModes { Normal, NoWrap }
     public enum FontStyles { Normal, Bold }
     public class TMP_FontAsset : UnityEngine.ScriptableObject
     {
@@ -248,8 +277,8 @@ namespace TMPro
     public class TextMeshProUGUI : Graphic
     {
         public TMP_FontAsset font;
-        public string text; public int fontSize; public bool enableAutoSizing; public float fontSizeMin, fontSizeMax; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle;
-        public float outlineWidth; public UnityEngine.Color outlineColor; public UnityEngine.Vector4 margin;
+        public string text; public float fontSize; public bool enableAutoSizing; public float fontSizeMin, fontSizeMax; public TextAlignmentOptions alignment; public TextWrappingModes textWrappingMode; public FontStyles fontStyle;
+        public float preferredWidth; public void ForceMeshUpdate(bool ignoreActiveState = false) { } public UnityEngine.Vector2 GetRenderedValues(bool onlyVisibleCharacters) => default; public UnityEngine.Vector2 GetPreferredValues(string value) => default; public UnityEngine.Vector2 GetPreferredValues(string value, float width, float height) => default; public float outlineWidth; public UnityEngine.Color outlineColor; public UnityEngine.Vector4 margin;
     }
 }
 
@@ -257,11 +286,16 @@ namespace UnityEngine.TextCore.LowLevel { public enum GlyphRenderMode { SDFAA } 
 
 namespace DG.Tweening
 {
-    public enum Ease { InOutSine, Linear, OutCubic, OutBack, InBack }
+    public enum Ease { InOutSine, Linear, OutCubic, OutBack, InBack, InQuad, OutQuad, OutBounce, InCubic }
     public enum LoopType { Yoyo, Restart }
-    public class Tween { public Tween SetEase(Ease ease) => this; public Tween SetLoops(int loops, LoopType type = LoopType.Yoyo) => this; public Tween SetDelay(float delay) => this; public Tween SetUpdate(bool independent) => this; public Tween OnComplete(Action action) => this; public void Kill(bool complete = false) { } }
-    public class Sequence : Tween { public Sequence Append(Tween tween) => this; public Sequence Join(Tween tween) => this; }
+    public class Tween { public Tween SetEase(Ease ease) => this; public Tween SetLoops(int loops, LoopType type = LoopType.Yoyo) => this; public Tween SetDelay(float delay) => this; public Tween SetUpdate(bool independent) => this; public Tween SetLink(UnityEngine.GameObject target) => this; public Tween OnUpdate(Action action) => this; public Tween OnComplete(Action action) => this; public void Kill(bool complete = false) { } }
+    public class Sequence : Tween { public Sequence Append(Tween tween) => this; public Sequence Join(Tween tween) => this; public Sequence AppendInterval(float interval) => this; public Sequence AppendCallback(Action action) => this; }
     public static class DOTween { public static void Kill(UnityEngine.Object target, bool complete = false) { } public static Sequence Sequence() => new Sequence(); }
+    public static class DOVirtual
+    {
+        public static Tween DelayedCall(float delay, Action callback, bool ignoreTimeScale = true) => new Tween();
+        public static Tween Float(float from, float to, float duration, Action<float> onUpdate) => new Tween();
+    }
     public static class TweenExtensions
     {
         public static int DOKill(this UnityEngine.Transform target, bool complete = false) => 0;
@@ -274,6 +308,9 @@ namespace DG.Tweening
         public static Tween DOScale(this UnityEngine.Transform target, UnityEngine.Vector3 scale, float duration) => new Tween();
         public static Tween DOPunchScale(this UnityEngine.Transform target, UnityEngine.Vector3 punch, float duration, int vibrato, float elasticity) => new Tween();
         public static Tween DOFade(this UnityEngine.UI.CanvasGroup target, float value, float duration) => new Tween();
+        public static Tween DOFade(this UnityEngine.UI.Graphic target, float value, float duration) => new Tween();
+        public static Tween DOColor(this UnityEngine.UI.Graphic target, UnityEngine.Color value, float duration) => new Tween();
+        public static Tween DOPunchRotation(this UnityEngine.Transform target, UnityEngine.Vector3 punch, float duration, int vibrato, float elasticity) => new Tween();
     }
 }
 
@@ -331,11 +368,20 @@ namespace UnityEditor
     }
     public static class EditorBuildSettings { public static EditorBuildSettingsScene[] scenes; }
     public enum BuildTarget { Android, StandaloneWindows64 }
+    public enum BuildTargetGroup { Standalone, Android }
+    public sealed class BuildPlayerOptions
+    {
+        public string[] scenes, extraScriptingDefines;
+        public string locationPathName;
+        public BuildTarget target;
+        public BuildTargetGroup targetGroup;
+    }
     public enum BuildOptions { None }
     public static class BuildPipeline
     {
         public static UnityEditor.Build.Reporting.BuildReport BuildPlayer(string[] scenes, string locationPathName,
             BuildTarget target, BuildOptions options) => new UnityEditor.Build.Reporting.BuildReport();
+        public static UnityEditor.Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) => new UnityEditor.Build.Reporting.BuildReport();
     }
     public static class AssetDatabase
     {

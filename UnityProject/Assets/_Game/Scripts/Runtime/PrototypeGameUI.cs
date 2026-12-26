@@ -34,6 +34,7 @@ namespace DigAndWonder
         private TextMeshProUGUI helpTitle, helpText;
         private TextMeshProUGUI statusLabel;
         private TextMeshProUGUI healthLabel;
+        private RectTransform healthPlate;
         private RectTransform helpPanel;
         private TextMeshProUGUI combatLog;
         private TextMeshProUGUI menuTitle;
@@ -65,11 +66,9 @@ namespace DigAndWonder
         private TMP_FontAsset readingFont;
         private readonly Dictionary<string, GameObject> navHighlights = new Dictionary<string, GameObject>();
         private RectTransform sceneryMotion;
-        private float sceneryTime;
         private readonly Image[] sceneryTiles = new Image[3];
         private Button autoToggleButton;
         private TextMeshProUGUI autoStateLabel;
-        private GameObject statusPlate;
         private PooledCombatFeedback feedback;
         private Image healthFill;
         private Image playerHealthTrack;
@@ -295,7 +294,7 @@ namespace DigAndWonder
             RectTransform avatar = MakeArtPanel("Pilot avatar", combatRoot, Steel, "hud_panel", 0.025f, 0.90f, 0.175f, 0.978f);
             RectTransform avatarCrop = Region("Portrait crop", avatar, .07f, .12f, .93f, .94f);
             avatarCrop.gameObject.AddComponent<RectMask2D>();
-            MakeIconSprite(avatarCrop, FindResourceSprite("Art/Drill/drill_pioneira", "idle_00"), -.10f, -.02f, 1.10f, 1.12f, Color.white);
+            guidePortrait = MakeIconSprite(avatarCrop, FindResourceSprite("Art/Drill/drill_pioneira", "idle_00"), -.10f, -.02f, 1.10f, 1.12f, Color.white);
             MakeArtPanel("Gold wallet", combatRoot, Color.white, "wallet_panel", 0.225f, 0.92f, 0.505f, 0.978f);
             walletLabel = MakeLabel("Wallet", combatRoot, "0", 36, White, new Vector2(0.315f, 0.925f), new Vector2(0.49f, 0.97f), TextAlignmentOptions.Center);
             MakeArtPanel("Crystal wallet", combatRoot, Color.white, "crystal_wallet", 0.52f, 0.92f, 0.82f, 0.978f);
@@ -321,7 +320,8 @@ namespace DigAndWonder
             AddEdge(missionField, new Color(.30f, .45f, .58f), 2f);
             Image missionTag = MakeIconSprite(missionPanel, ExtractedSprite("mission_banner"), 0f, 0f, .27f, 1f, Color.white);
             missionTag.preserveAspect = false;
-            missionNumber = MakeLabel("Mission number", missionTag.rectTransform, "MISSÃO 01", 24, Ink, new Vector2(.33f, .14f), new Vector2(.95f, .86f), TextAlignmentOptions.Center);
+            missionNumber = MakeLabel("Mission number", missionTag.rectTransform, "MISSÃO 01", 24, Ink, new Vector2(.33f, .14f), new Vector2(.90f, .86f), TextAlignmentOptions.Center);
+            missionNumber.fontSizeMin = 18f;
             if (startFont != null) missionNumber.font = startFont;
             missionNumber.outlineWidth = 0f;
             missionLabel = MakeLabel("Mission", missionPanel, "Derrote 10 inimigos", 24, Cream,
@@ -392,7 +392,7 @@ namespace DigAndWonder
             {
                 if (driver != null && driver.Simulation != null && !driver.Simulation.AutoAttackEnabled &&
                     !driver.TryManualBasicAttack() && statusLabel != null)
-                    statusLabel.text = "AGUARDE A CADÊNCIA OU UM ALVO";
+                    ShowStatus("AGUARDE A CADÊNCIA OU UM ALVO");
             });
 
             // Quatro criaturas + o guardião, que pode surgir antes de terminar a onda anterior.
@@ -427,6 +427,7 @@ namespace DigAndWonder
                 enemyImages[i] = visualObject.GetComponent<Image>();
                 enemySprites[i] = visualRootObject.AddComponent<EnemySpritePresenter>();
                 enemyAnimators[i] = visualRootObject.AddComponent<ProceduralAnimator2D>();
+                BuildEnemyPlate(i, left);
                 enemyHealth[i] = MakeLabel("Enemy HP " + i, worldPanel, "", 18, Cream,
                     new Vector2(left - 0.01f, 0.555f), new Vector2(left + 0.105f, 0.585f), TextAlignmentOptions.Center);
                 enemyHealth[i].outlineWidth = .18f;
@@ -444,6 +445,8 @@ namespace DigAndWonder
                 trackEdge.effectColor = Ink;
                 trackEdge.effectDistance = new Vector2(3f, -3f);
             }
+            // Placa escura: nos cenários claros o número sumia contra o fundo.
+            healthPlate = MakePanel("Health plate", worldPanel, new Color(.03f, .06f, .08f, .72f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             healthLabel = MakeLabel("Health", worldPanel, "", 24, Cream,
                 new Vector2(0.04f, 0.462f), new Vector2(0.38f, 0.493f), TextAlignmentOptions.Left);
             healthLabel.outlineWidth = .2f;
@@ -486,16 +489,7 @@ namespace DigAndWonder
             avatarLevelLabel.outlineWidth = .18f;
             avatarLevelLabel.outlineColor = Ink;
             MakeOverlayButton("Open profile", avatar, "", 20, 0, 0, 1, 1, () => OpenTopMenu("perfil-info"));
-            statusLabel = MakeLabel("Status", combatRoot, "", 25, Cream,
-                new Vector2(0.12f, 0.512f), new Vector2(0.88f, 0.545f), TextAlignmentOptions.Center);
-            combatLog = MakeLabel("Combat log", combatRoot, "", 18, Cream,
-                new Vector2(0.12f, 0.495f), new Vector2(0.88f, 0.512f), TextAlignmentOptions.Center);
-            statusLabel.outlineWidth = combatLog.outlineWidth = .2f;
-            statusLabel.outlineColor = combatLog.outlineColor = Ink;
-            // Faixa translúcida atrás das mensagens: leitura fixa sem depender do chão do cenário.
-            RectTransform statusBand = MakeArtPanel("Status plate", combatRoot, new Color(.02f, .06f, .08f, .62f), "hud_panel", .10f, .492f, .90f, .548f);
-            statusBand.SetSiblingIndex(statusLabel.transform.GetSiblingIndex());
-            statusPlate = statusBand.gameObject;
+            BuildStatusArea();
             BuildPowerBar(combatRoot);
             BuildNavIconAtlas();
 
@@ -512,6 +506,8 @@ namespace DigAndWonder
             menuBody.gameObject.SetActive(false);
             upgradeRowsRoot = BuildUpgradeScroll(menuPanel);
             foreach (UpgradeKind kind in GameplayHudModel.UpgradeOrder) BuildGameplayUpgrade(upgradeRowsRoot, kind);
+            BuildBestBuyButton();
+            BuildCampaignButton(missionPanel);
             restartButton = MakeArtActionButton("Restart run", missionPanel, "RECOMEÇAR", 24, 0.70f, 0.13f, 0.97f, 0.87f,
                 () => { driver.StartNewGame(); EnterGame(false); }, "hud_panel");
             restartButton.GetComponent<Image>().color = new Color(.13f, .49f, .42f);
@@ -520,20 +516,19 @@ namespace DigAndWonder
                 () => { if (driver.TryReturnToCampaign() || driver.TryStartTraining()) { currentTab = "MINA"; EnterGame(false); } }, "hud_panel");
             continueButton.GetComponent<Image>().color = new Color(.13f, .49f, .42f);
             continueButton.gameObject.SetActive(false);
-            trainingButton = MakeButton("Training mode", menuPanel, "INICIAR TREINO", 22, 0.16f, 0.04f, 0.84f, 0.20f,
-                () => { if (driver.TryStartTraining(trainingStage)) { currentTab = "MINA"; EnterGame(false); } }, Mint);
+            trainingButton = MakeButton("Training mode", menuPanel, "INICIAR TREINO", 30, 0.12f, 0.04f, 0.88f, 0.25f, OnTrainingPressed, Mint);
             trainingButton.gameObject.SetActive(false);
 
-            trainingPicker = Region("Training selection", menuPanel, 0.06f, 0.25f, 0.94f, 0.47f);
-            RectTransform previousTraining = MakeButton("Previous training", trainingPicker, "<", 28, 0, 0, .22f, 1, () => ChangeTraining(-1), Steel);
-            RectTransform nextTraining = MakeButton("Next training", trainingPicker, ">", 28, .78f, 0, 1, 1, () => ChangeTraining(1), Steel);
+            trainingPicker = Region("Training selection", menuPanel, 0.06f, 0.30f, 0.94f, 0.53f);
+            RectTransform previousTraining = MakeTrainingArrow("Previous training", "<", 0f, .22f, -1);
+            RectTransform nextTraining = MakeTrainingArrow("Next training", ">", .78f, 1f, 1);
             if (uiAssetSprites.TryGetValue("skin_tab", out Sprite pagerSkin)) { previousTraining.GetComponent<Image>().sprite = nextTraining.GetComponent<Image>().sprite = pagerSkin; previousTraining.GetComponent<Image>().color = nextTraining.GetComponent<Image>().color = Color.white; }
             else previousTraining.GetComponent<Image>().sprite = nextTraining.GetComponent<Image>().sprite = SpriteFor("slot");
             previousTraining.GetComponentInChildren<TextMeshProUGUI>().color = nextTraining.GetComponentInChildren<TextMeshProUGUI>().color = Cream;
             if (uiAssetSprites.TryGetValue("skin_action", out Sprite trainSkin)) { trainingButton.GetComponent<Image>().sprite = trainSkin; trainingButton.GetComponent<Image>().color = Color.white; }
             else trainingButton.GetComponent<Image>().sprite = SpriteFor("plain_action");
             trainingButton.GetComponentInChildren<TextMeshProUGUI>().color = Cream;
-            trainingSelection = MakeLabel("Selected training stage", trainingPicker, "", 20, Cream, new Vector2(.23f, 0), new Vector2(.77f, 1), TextAlignmentOptions.Center);
+            trainingSelection = MakeLabel("Selected training stage", trainingPicker, "", 30, Cream, new Vector2(.23f, 0), new Vector2(.77f, 1), TextAlignmentOptions.Center);
             trainingPicker.gameObject.SetActive(false);
 
             bottomBar = MakePanel("Bottom navigation", combatRoot, Deep, Vector2.zero, new Vector2(1,.088f),Vector2.zero,Vector2.zero);
@@ -555,6 +550,9 @@ namespace DigAndWonder
                 tabButtonImages.Add(tab, tabButton.GetComponent<Image>());
             }
 
+            guideWorkshopDot = MakeTabDot("OFICINA");
+            guideStoreDot = MakeTabDot("LOJA");
+
             BuildAlbum();
             BuildHelp();
             BuildTopMenus();
@@ -568,6 +566,8 @@ namespace DigAndWonder
             progressionPanel.gameObject.SetActive(false);
             combatRoot.gameObject.SetActive(false);
             BuildMomentBanner();
+            BuildCombatFx();
+            BuildVeil();
             UiTypography.Normalize(root, hudFont, labelFont);
             UiPressFeedback.AttachAll(root);
         }
@@ -575,6 +575,7 @@ namespace DigAndWonder
         private void ChangeTraining(int direction)
         {
             trainingStage = Math.Max(1, Math.Min(driver.Profile.HighestClearedStage, trainingStage + direction));
+            ResetTrainingConfirm();
             UpdateTab();
         }
 
@@ -649,16 +650,15 @@ namespace DigAndWonder
                 edge.effectColor = new Color(.85f, .58f, .16f, .9f);
                 edge.effectDistance = new Vector2(3f, -3f);
                 MakeArtPanel("Discovery badge", card, new Color(.03f, .08f, .11f), "hud_panel", .04f, .25f, .22f, .75f);
-                MakeIcon(card, i == 0 ? "nav_album" : "crystal", .06f, .30f, .20f, .70f, Color.white);
+                guideDiscoveryIcons[i] = MakeIcon(card, i == 0 ? "nav_album" : "crystal", .06f, .30f, .20f, .70f, Color.white);
                 discoveryCards[i] = MakeLabel("Discovery description", card, "", 28, Cream, new Vector2(.26f, .10f), new Vector2(.95f, .90f), TextAlignmentOptions.Left);
                 if (readingFont != null) discoveryCards[i].font = readingFont;
             }
             MakeArtActionButton("Previous chapter", albumPanel, "<", 32, .07f, .14f, .27f, .21f, () => { albumChapter = Math.Max(1, albumChapter - 1); RefreshAlbum(); }, "skin_tab");
             MakeArtActionButton("Next chapter", albumPanel, ">", 32, .73f, .14f, .93f, .21f, () => { albumChapter = Math.Min(10, albumChapter + 1); RefreshAlbum(); }, "skin_tab");
-            MakeArtActionButton("Close album", albumPanel, "CONTINUAR", 28, .25f, .04f, .75f, .13f, () => {
-                albumPanel.gameObject.SetActive(false);
-                SelectTab("MINA");
-            }, "hud_panel");
+            guideAlbumCloseLabel = MakeArtActionButton("Close album", albumPanel, "CONTINUAR", 28, .25f, .04f, .75f, .13f, CloseAlbum, "hud_panel")
+                .GetComponentInChildren<TextMeshProUGUI>();
+            albumPanel.gameObject.AddComponent<UiPressFeedback>().Silent = true;
             albumPanel.gameObject.SetActive(false);
         }
 
@@ -670,17 +670,22 @@ namespace DigAndWonder
             albumTitle.text = newDiscovery ? "NOVA DESCOBERTA!" : "ÁLBUM DE DESCOBERTAS";
             albumPanel.gameObject.SetActive(true);
             OpenWithPop(albumPanel);
+            StartAlbumCountdown(newDiscovery);
             RefreshAlbum();
         }
 
         private void RefreshAlbum()
         {
-            albumCount.text = driver.Profile.DiscoveryStages.Count + " / " + DiscoveryCatalog.Entries.Count + " ACHADOS  •  CAPÍTULO " + albumChapter;
+            int chapterOwned = 0;
+            for (int i = 0; i < 2; i++)
+                if (driver.Profile.DiscoveryStages.Contains((albumChapter - 1) * 10 + (i == 0 ? 5 : 10))) chapterOwned++;
+            albumCount.text = "CAPÍTULO " + albumChapter + " • " + chapterOwned + " DE 2\nTOTAL " + driver.Profile.DiscoveryStages.Count + " DE " + DiscoveryCatalog.Entries.Count;
             for (int i = 0; i < 2; i++)
             {
                 int stage = (albumChapter - 1) * 10 + (i == 0 ? 5 : 10);
                 DiscoveryDefinition item = DiscoveryCatalog.Find(stage);
                 bool owned = driver.Profile.DiscoveryStages.Contains(stage);
+                guideDiscoveryIcons[i].sprite = SpriteFor(!owned ? "lock" : i == 0 ? "nav_album" : "crystal");
                 discoveryCards[i].color = owned ? Cream : new Color(.83f, .88f, .87f);
                 discoveryCards[i].text = owned ? (item.IsRelic ? "RELÍQUIA" : "FÓSSIL") + " • " + item.Name.ToUpperInvariant() + "\n\n" + item.Description
                     : "DESCOBERTA DESCONHECIDA\n\nVença " + (i == 0 ? "o mini-chefe e a escolta" : "o guardião") + " na fase " + (i == 0 ? "5" : "10") + " deste capítulo.";
@@ -816,8 +821,10 @@ namespace DigAndWonder
         private void RefreshStageBackdrop()
         {
             string id = driver.Simulation.CurrentStageId;
-            if (renderedStageId == id) return;
-            renderedStageId = id;
+            int chapter = (driver.Simulation.Run.CampaignStage - 1) / 10 + 1;
+            string key = id + "#" + chapter;
+            if (renderedStageId == key) return;
+            renderedStageId = key;
             string resource = id == "prado_cristalino" ? "fundo-prado-cristalino-v1" :
                 id == "jardim_fossil" ? "fundo-jardim-fossil-v1" : "fundo-gruta-basaltica-v1";
             if (!mapBackgroundSprites.TryGetValue(resource, out Sprite sprite))
@@ -832,7 +839,7 @@ namespace DigAndWonder
                 mapBackgroundSprites.Add(resource, sprite);
             }
             stageBackdrop.sprite = sprite;
-            stageBackdrop.color = id == "fenda_aurora" ? new Color(0.78f, 0.65f, 1f) : Color.white;
+            stageBackdrop.color = (id == "fenda_aurora" ? new Color(0.78f, 0.65f, 1f) : Color.white) * ChapterTint(chapter);
             backdropAspect.aspectRatio = sprite.rect.width / sprite.rect.height;
             for (int i = 1; i < sceneryTiles.Length; i++)
             {
@@ -840,8 +847,7 @@ namespace DigAndWonder
                 sceneryTiles[i].color = stageBackdrop.color;
                 sceneryTiles[i].GetComponent<AspectRatioFitter>().aspectRatio = backdropAspect.aspectRatio;
             }
-            sceneryTime = 0;
-            UpdateScenery();
+            ApplyScenery();
             ApplyGroundLayout(0.12f);
         }
 
@@ -858,6 +864,15 @@ namespace DigAndWonder
             inGame = true;
             showingStartMenu = false;
             nextStageTimer = 0f;
+            ResetVeil();
+            ResetTrainingConfirm();
+            if (!resumed)
+            {
+                ResetCelebrations();
+                ClearStatus();
+                guideRunState = -1;
+            }
+            if (!resumed || guideRenderedSim != driver.Simulation) ResetScenery();
             RefreshStageBackdrop();
             startPanel.gameObject.SetActive(false);
             progressionPanel.gameObject.SetActive(false);
@@ -865,26 +880,29 @@ namespace DigAndWonder
             worldPanel.gameObject.SetActive(true);
             menuPanel.gameObject.SetActive(true);
             bottomBar.gameObject.SetActive(true);
-            if (upgradeScroll != null) upgradeScroll.verticalNormalizedPosition = 1f;
+            if (!resumed && upgradeScroll != null) upgradeScroll.verticalNormalizedPosition = 1f;
             stageLabel.gameObject.SetActive(true);
             walletLabel.gameObject.SetActive(true);
             crystalLabel.gameObject.SetActive(true);
             missionLabel.gameObject.SetActive(true);
             statusLabel.gameObject.SetActive(true);
             combatLog.gameObject.SetActive(true);
-            if (resumed) statusLabel.text = "PARTIDA RETOMADA";
-            else statusLabel.text = "A broca começou a avançar!";
             int hintPhase = driver.Simulation.Run.CampaignStage;
-            combatLog.text = hintPhase == 1 ? "AUTO ataca. Use ouro para melhorar a broca." :
+            guidePhaseHint = hintPhase == 1 ? "AUTO ataca. Use ouro para melhorar a broca." :
                 hintPhase == 2 ? "Ágeis têm pouca vida e atacam mais rápido." :
                 hintPhase == 3 ? "Blindados resistem aos tiros; o especial atravessa a armadura." :
                 hintPhase == 4 ? "PREPARANDO: derrote o inimigo para interromper o ataque." :
-                hintPhase % 5 == 0 ? "Vença o encontro para revelar uma descoberta no álbum." : "";
+                !driver.Simulation.Run.IsTraining && DiscoveryCatalog.Find(hintPhase) != null &&
+                    !driver.Profile.DiscoveryStages.Contains(hintPhase) ? "Vença o encontro para revelar uma descoberta no álbum." : "";
+            if (!resumed && driver.Simulation.IsActive)
+                ShowStatus("A broca começou a avançar!", guidePhaseHint, guidePhaseHint.Length > 0 ? GuideStatusHintSeconds : GuideStatusSeconds);
             RefreshAutoToggle();
             drillAnimator.ResetForRun();
             drillFrames.ResetForRun();
             drillMotion.ResetForRun();
-            ClearEnemyVisuals();
+            // Voltar de um menu preserva os inimigos no lugar; só uma tentativa diferente os recria.
+            if (!resumed || guideRenderedSim != driver.Simulation) ClearEnemyVisuals();
+            guideRenderedSim = driver.Simulation;
             if (driver.Simulation.IsActive && !driver.IsSaveBlocked)
                 StartCaveMotion();
             else
@@ -909,39 +927,41 @@ namespace DigAndWonder
                 return;
             }
             if (driver.Simulation == null) return;
-            if (statusPlate != null)
-                statusPlate.SetActive(!string.IsNullOrEmpty(statusLabel.text) || !string.IsNullOrEmpty(combatLog.text));
             UpdateDefeatPopup();
             // Avanço fora do evento de vitória: o driver já terminou o passo e salvou as recompensas.
-            if (pendingDiscovery > 0)
+            bool celebrating = UpdateCelebrations();
+            // A comemoração conta como espera: a fase comum continua avançando em cerca de 1,8 s.
+            if (celebrating) nextStageTimer += Time.unscaledDeltaTime;
+            if (pendingDiscovery > 0 && !celebrating)
             {
                 albumChapter = (pendingDiscovery - 1) / 10 + 1;
                 pendingDiscovery = 0;
                 OpenAlbum(true);
             }
-            if (driver.CanContinueCampaign && !driver.IsSaveBlocked && currentTab == "MINA" && !helpPanel.gameObject.activeSelf)
+            if (guideVeilPhase == 0 && driver.CanContinueCampaign && !celebrating && pendingDiscovery == 0 && !driver.IsSaveBlocked &&
+                currentTab == "MINA" && !helpPanel.gameObject.activeSelf && !topModal.gameObject.activeSelf)
             {
                 nextStageTimer += Time.unscaledDeltaTime;
-                if (nextStageTimer >= StageVictorySeconds && driver.TryContinueCampaign())
-                {
-                    string reward = lastCharacterReward;
-                    EnterGame(false);
-                    statusLabel.text = string.IsNullOrEmpty(reward) ? "Nova fase — a mineração continua!" : reward + " LIBERADA! CONFIRA A OFICINA.";
-                }
+                if (nextStageTimer >= StageVictorySeconds) BeginStageTransition();
             }
+            UpdateStageTransition();
+            UpdateAlbumCountdown();
+            UpdateTrainingConfirm();
             refreshTimer += Time.unscaledDeltaTime;
-            if (driver.Simulation.IsActive && !driver.IsSaveBlocked && currentTab == "MINA" && !helpPanel.gameObject.activeSelf && sceneryMotion != null)
-            {
-                sceneryTime += Time.unscaledDeltaTime;
-                UpdateScenery();
-            }
+            if (driver.Simulation.IsActive && !driver.IsSaveBlocked && currentTab == "MINA" && !helpPanel.gameObject.activeSelf && !topModal.gameObject.activeSelf)
+                AdvanceScenery();
+            ApplyScenery();
             UpdateEnemyEntrance();
+            UpdateBossWarning();
             UpdateScrollThumb();
+            UpdateBestBuyButton();
             if (refreshTimer >= 0.12f)
             {
                 refreshTimer = 0f;
                 Refresh();
             }
+            // Depois do Refresh: faixas e mensagens do mesmo quadro já estão decididas.
+            UpdateStatus();
         }
 
         private void Refresh()
@@ -956,6 +976,10 @@ namespace DigAndWonder
             string enemyTitle = chapterEncounter && chapterPhase == 5 ? "MINI-CHEFE" : "GUARDIÃO";
             missionLabel.text = sim.Run.IsPlayerDefeated ? "Tente novamente" : sim.Run.IsStageCleared ? "Missão concluída" : specialEncounter ? (chapterPhase == 5 ? "Vença o mini-chefe e a escolta" : "Derrote o guardião") : "Elimine as ondas";
             stageProgress.text = sim.Run.IsStageCleared ? "FASE CONCLUÍDA" : chapterEncounter && chapterPhase == 10 && sim.Profile.HighestClearedStage >= stageNumber ? "TREINO DE CHEFE • 15% XP" : sim.Run.BossSpawned ? enemyTitle + " À FRENTE" : "ONDA " + Math.Max(1, sim.Run.WavesSpawned) + " / " + sim.StageWaveCount;
+            if (sim.Run.IsTraining && !sim.Run.IsStageCleared)
+                stageProgress.text = chapterEncounter && chapterPhase == 10 ? "TREINO • CHEFE • 15% XP" : sim.Run.BossSpawned ? "TREINO • " + enemyTitle + " À FRENTE"
+                    : "TREINO • ONDA " + Math.Max(1, sim.Run.WavesSpawned) + " / " + sim.StageWaveCount;
+            stageProgress.color = sim.Run.IsTraining ? Gold : Cyan;
             bool firstClear = sim.Profile.HighestClearedStage < stageNumber;
             int crystals = firstClear ? driver.Economy.FirstClearCrystals +
                 (stageNumber % driver.Economy.MilestoneInterval == 0 ? driver.Economy.MilestoneCrystals : 0) : 0;
@@ -968,6 +992,7 @@ namespace DigAndWonder
             missionReward.alignment = crystalReward ? TextAlignmentOptions.Left : TextAlignmentOptions.Right;
             if (missionRewardIcon != null) missionRewardIcon.gameObject.SetActive(crystalReward);
             if (missionNumber != null) missionNumber.text = specialEncounter ? (chapterPhase == 5 ? "MINI-CHEFE" : "CHEFE") : "MISSÃO " + chapterPhase.ToString("00");
+            if (missionNumber != null && sim.Run.IsTraining) missionNumber.text = "TREINO";
             forceValue.text = GameplayHudModel.Number(GameplayHudModel.PowerRating(sim, driver.EquippedCharacter));
             RefreshPowerBar();
             if (displayedGold != sim.Gold || displayedCrystals != sim.Profile.Crystals)
@@ -994,28 +1019,18 @@ namespace DigAndWonder
             playerExperienceFill.rectTransform.anchorMax = new Vector2(xpTrack.anchorMin.x + (xpTrack.anchorMax.x - xpTrack.anchorMin.x) * experienceRatio, xpTrack.anchorMax.y);
             SyncEnemyVisuals();
             UpdateTab();
+            RefreshTabDots();
             if (sim.Run.IsPlayerDefeated && currentTab == "MINA")
             {
-                statusLabel.text = GameplayHudModel.DefeatAdvice(sim);
                 menuTitle.text = "TENTATIVA ENCERRADA";
                 menuBody.text = GameplayHudModel.DefeatAdvice(sim);
             }
-            else if (sim.Run.IsStageCleared)
-            {
-                statusLabel.text = driver.CanContinueCampaign
-                    ? (string.IsNullOrEmpty(lastCharacterReward) ? "Fase concluída!" : lastCharacterReward + " LIBERADA!") + " Próxima fase..."
-                    : sim.Run.IsTraining ? "TREINO CONCLUÍDO! Progresso da campanha preservado." : "CAMPANHA CONCLUÍDA! Confira seu álbum e suas brocas.";
-            }
+            RefreshRunState(sim);
             if (driver.IsSaveBlocked)
             {
                 if (!saveWasBlocked) StopCaveMotion();
-                statusLabel.text = driver.LastSaveError;
             }
-            else if (saveWasBlocked && sim.IsActive)
-            {
-                StartCaveMotion();
-                statusLabel.text = "PROGRESSO SALVO — COMBATE RETOMADO";
-            }
+            else if (saveWasBlocked && sim.IsActive) StartCaveMotion();
             saveWasBlocked = driver.IsSaveBlocked;
         }
 
@@ -1024,12 +1039,6 @@ namespace DigAndWonder
             currentTab = tab;
             driver.SetMenuPaused(tab != "MINA" && tab != "MELHORIAS");
             UpdateTab();
-        }
-
-        private void UpdateScenery()
-        {
-            // Overscan permits a small continuous camera drift without mirrored seams.
-            sceneryTiles[0].rectTransform.anchoredPosition = new Vector2(Mathf.Sin(sceneryTime * .16f) * worldPanel.rect.width * .012f, 0);
         }
 
         private void UpdatePlayerHealthLayout()
@@ -1044,6 +1053,8 @@ namespace DigAndWonder
             healthFill.rectTransform.anchorMin = playerHealthTrack.rectTransform.anchorMin;
             healthLabel.rectTransform.anchorMin = new Vector2(.045f, top + .027f);
             healthLabel.rectTransform.anchorMax = new Vector2(.30f, top + .058f);
+            healthPlate.anchorMin = new Vector2(.04f, top + .025f);
+            healthPlate.anchorMax = new Vector2(.29f, top + .060f);
         }
 
         private void ApplyGroundLayout(float ground)
@@ -1094,6 +1105,7 @@ namespace DigAndWonder
         {
             enemyVisualRoots[slot].gameObject.SetActive(visual);
             enemyHealth[slot].gameObject.SetActive(health);
+            if (!health) guideEnemyPlates[slot].gameObject.SetActive(false);
             enemyHealthTracks[slot].gameObject.SetActive(health);
             enemyHealthFills[slot].gameObject.SetActive(health);
         }
@@ -1106,13 +1118,14 @@ namespace DigAndWonder
                 if (candidate.IsBoss && candidate.Health > 0f) { boss = candidate; break; }
             bool showBossBar = boss != null && (sim.Run.EncounterVersion == 0 || sim.Run.CampaignStage % 10 == 0);
             bossBar.gameObject.SetActive(showBossBar);
+            guideBossWarning = showBossBar && sim.IsWindingUp(boss.Id);
             if (showBossBar)
             {
                 float maximum = sim.EnemyMaximumHealth(true);
                 float bossRatio = maximum > 0f ? Mathf.Clamp01(boss.Health / maximum) : 0f;
                 bossBarFill.rectTransform.anchorMax = new Vector2(BossBarStart + BossBarWidth * bossRatio, .44f);
-                // Preparação de ataque do chefe pisca a barra em creme: aviso legível sem depender só da cor.
-                bossBarFill.color = sim.IsWindingUp(boss.Id) && Mathf.Repeat(Time.unscaledTime, .4f) < .2f ? Cream : Coral;
+                // A preparação do chefe alterna a cor da barra (UpdateBossWarning) e escreve o aviso.
+                if (!guideBossWarning) bossBarFill.color = Coral;
                 string bossTitle = sim.Run.EncounterVersion >= 1 && sim.Run.CampaignStage % 10 == 5 ? "MINI-CHEFE" : "GUARDIÃO";
                 bossBarText.text = (sim.IsWindingUp(boss.Id) ? "ATAQUE!  •  " : "") + bossTitle + "  " + GameplayHudModel.Number(Math.Ceiling(boss.Health)) + " / " + GameplayHudModel.Number(Math.Ceiling(maximum));
             }
@@ -1142,7 +1155,7 @@ namespace DigAndWonder
                     enemyIds[slot] = enemy.Id;
                     enemyMaximumHealth[slot] = Mathf.Max(sim.EnemyMaximumHealth(enemy), enemy.Health);
                     SetEnemyVisible(slot, true, true);
-                    enemySprites[slot].Configure(string.IsNullOrEmpty(enemy.VisualId) ? "torrao" : enemy.VisualId, enemy.IsBoss, sim.Run.EncounterVersion >= 1 && sim.Run.CampaignStage % 10 == 5 ? 1.05f : 1.3f);
+                    ConfigureEnemyVisual(slot, enemy);
                     enemySprites[slot].ResetForSpawn();
                     enemyAnimators[slot].ResetForRun();
                     RectTransform entering = enemyVisualRoots[slot];
@@ -1156,11 +1169,12 @@ namespace DigAndWonder
                 // Health is conveyed by the bar. Reserve text for roles and attack warnings.
                 enemyHealth[slot].text = windingUp ? "ATAQUE!" : enemy.Archetype == EnemyArchetype.Charger ? "CARGA" :
                     enemy.Archetype == EnemyArchetype.Armored ? "BLINDADO" : enemy.IsBoss ? sim.EnemyLabel(enemy) : "";
-                enemyHealth[slot].color = windingUp ? Coral : Cream;
+                ApplyEnemyWarning(slot, windingUp);
                 enemyHealthFills[slot].color = enemy.Archetype == EnemyArchetype.Armored ? Sand : Coral;
                 float ground = drillIcon.rectTransform.anchorMin.y + .012f;
                 bool mini = sim.Run.EncounterVersion >= 1 && sim.Run.CampaignStage % 10 == 5;
                 float left = enemy.IsBoss ? (mini ? .39f : .58f) : mini && sim.Run.BossSpawned ? .54f + regularIndex * .105f : .49f + regularIndex * .098f;
+                guideEnemyOrder[slot] = enemy.IsBoss ? 0 : regularIndex;
                 if (!enemy.IsBoss) regularIndex++;
                 float unitWidth = enemy.IsBoss ? (mini ? .14f : .23f) : .095f;
                 enemyVisualRoots[slot].anchorMin = new Vector2(left, ground - .012f);
@@ -1175,7 +1189,7 @@ namespace DigAndWonder
                     enemyHealthTracks[slot].rectTransform.anchorMin = new Vector2(unit.anchorMin.x + inset, barY);
                     enemyHealthTracks[slot].rectTransform.anchorMax = new Vector2(unit.anchorMax.x - inset, barY + 0.014f);
                     enemyHealth[slot].rectTransform.anchorMin = new Vector2(unit.anchorMin.x - .02f, barY + 0.018f);
-                    enemyHealth[slot].rectTransform.anchorMax = new Vector2(unit.anchorMax.x + .02f, barY + 0.047f);
+                    enemyHealth[slot].rectTransform.anchorMax = new Vector2(unit.anchorMax.x + .02f, barY + 0.054f);
                     enemyHealthTracks[slot].rectTransform.sizeDelta = Vector2.zero;
                     enemyHealth[slot].rectTransform.sizeDelta = Vector2.zero;
                 }
@@ -1191,6 +1205,7 @@ namespace DigAndWonder
                     enemyHealthFills[slot].gameObject.SetActive(false);
                 }
             }
+            LayoutEnemyWarnings();
         }
 
         // Mantém as barras junto das criaturas durante a entrada.
@@ -1203,6 +1218,7 @@ namespace DigAndWonder
                 float x = enemyVisualRoots[i].anchoredPosition.x;
                 enemySprites[i].SetApproaching(x > 1f && currentTab == "MINA" && !helpPanel.gameObject.activeSelf);
                 enemyHealth[i].rectTransform.anchoredPosition = new Vector2(x, 0);
+                guideEnemyPlates[i].rectTransform.anchoredPosition = new Vector2(x, 0);
                 enemyHealthTracks[i].rectTransform.anchoredPosition = new Vector2(x, 0);
                 enemyHealthFills[i].rectTransform.anchoredPosition = new Vector2(x, 0);
             }
@@ -1251,8 +1267,7 @@ namespace DigAndWonder
                     break;
                 case "MODOS":
                     menuTitle.text = "MODOS DE EXPEDIÇÃO";
-                    menuBody.text = "TREINO: escolha uma fase vencida.\n" +
-                        (sim.IsActive ? "Termine a tentativa atual para treinar." : "Ouro e XP persistem. Cristais de estreia não se repetem.");
+                    menuBody.text = "Repita uma fase vencida para juntar ouro e XP. Cristais de estreia não se repetem. A fase atual da campanha recomeça quando você voltar.";
                     break;
                 case "PETS":
                     menuTitle.text = "PETS DE APOIO";
@@ -1277,6 +1292,7 @@ namespace DigAndWonder
             if (upgradeRowsRoot != null) upgradeRowsRoot.gameObject.SetActive(upgradesVisible);
             if (menuBody != null) menuBody.gameObject.SetActive(!upgradesVisible);
             if (menuTitle != null) menuTitle.gameObject.SetActive(!upgradesVisible);
+            RefreshBestBuy(sim);
             foreach (KeyValuePair<UpgradeKind, UpgradeView> entry in upgradeViews)
             {
                 EconomyUpgradeRule rule = driver.Economy.Upgrade(entry.Key);
@@ -1291,13 +1307,14 @@ namespace DigAndWonder
                 bool purchasable = unlocked && !maxed;
                 view.Price.text = !unlocked ? "NV. " + rule.UnlockLevel : maxed ? "" : GameplayHudModel.Number(rule.Cost(level));
                 TextMeshProUGUI actionTitle = view.Button.transform.Find("Upgrade action title").GetComponent<TextMeshProUGUI>();
-                actionTitle.text = !unlocked ? "Requer" : maxed ? "Máximo" : "Melhorar";
+                actionTitle.text = !unlocked ? "Requer" : maxed ? "MÁXIMO" : "Melhorar";
+                actionTitle.color = maxed ? Gold : Cream;
                 // Máximo ocupa o botão inteiro; os demais estados mantêm título em cima e valor embaixo.
                 actionTitle.rectTransform.anchorMin = new Vector2(.10f, maxed ? .14f : .52f);
                 view.Price.rectTransform.anchorMin = new Vector2(purchasable ? .41f : .14f, .14f);
                 view.Price.alignment = purchasable ? TextAlignmentOptions.Left : TextAlignmentOptions.Center;
                 view.Button.interactable = driver.IsReady && GameplayHudModel.CanBuyUpgrade(sim.Profile, driver.Economy, entry.Key);
-                SetReadyPulse(actionTitle.transform, view.Button.interactable);
+                SetReadyPulse(actionTitle.transform, view.Button.interactable && guideHasBest && entry.Key == guideBest);
                 // Guia, seção 9: ouro insuficiente dessatura a peça e mantém o preço legível; coral fica para perigo.
                 bool affordable = purchasable && sim.Profile.Gold >= rule.Cost(level);
                 view.Price.color = affordable ? Cream : new Color(.86f, .89f, .92f);
@@ -1311,23 +1328,28 @@ namespace DigAndWonder
                     actionFace.type = Image.Type.Simple;
                     actionFace.preserveAspect = false;
                 }
-                actionFace.color = purchasable ? (affordable ? Color.white : new Color(.58f, .64f, .70f)) : maxed ? new Color(.62f, .48f, .14f) : new Color(.07f, .12f, .17f);
+                actionFace.color = purchasable ? (affordable ? Color.white : new Color(.58f, .64f, .70f)) : new Color(.07f, .12f, .17f);
             }
             if (scrollThumb != null) scrollThumb.parent.gameObject.SetActive(upgradesVisible);
             restartButton.gameObject.SetActive(false);
             continueButton.gameObject.SetActive((cleared && !driver.CanContinueCampaign || defeated && sim.Run.IsTraining) && !driver.IsSaveBlocked);
             continueButton.anchorMin = new Vector2(defeated && sim.Run.IsTraining ? .40f : .70f, .13f);
             continueButton.anchorMax = new Vector2(defeated && sim.Run.IsTraining ? .68f : .97f, .87f);
-            missionReward.gameObject.SetActive(!restartButton.gameObject.activeSelf && !continueButton.gameObject.activeSelf);
+            bool campaignVisible = sim.Run.IsTraining && sim.IsActive && sim.Profile.HighestClearedStage < driver.Economy.MaximumStage;
+            guideCampaignButton.gameObject.SetActive(campaignVisible);
+            missionReward.gameObject.SetActive(!campaignVisible && !restartButton.gameObject.activeSelf && !continueButton.gameObject.activeSelf);
             if (missionRewardIcon != null && !missionReward.gameObject.activeSelf) missionRewardIcon.gameObject.SetActive(false);
-            missionLabel.rectTransform.anchorMax = new Vector2(defeated && sim.Run.IsTraining ? .39f : .67f, .78f);
+            missionLabel.rectTransform.anchorMax = new Vector2(defeated && sim.Run.IsTraining ? .39f : campaignVisible ? .69f : .67f, .78f);
             trainingButton.gameObject.SetActive(currentTab == "MODOS");
             trainingPicker.gameObject.SetActive(currentTab == "MODOS");
-            menuBody.rectTransform.anchorMin = new Vector2(.08f, currentTab == "MODOS" ? .50f : .16f);
+            bool modes = currentTab == "MODOS";
+            menuBody.rectTransform.anchorMin = new Vector2(modes ? .06f : .08f, modes ? .56f : .16f);
+            menuBody.rectTransform.anchorMax = new Vector2(modes ? .94f : .92f, modes ? .86f : .82f);
+            menuBody.fontSizeMax = modes ? 26f : 18f;
             if (trainingStage < 1 || trainingStage > sim.Profile.HighestClearedStage) trainingStage = Math.Max(1, sim.Profile.HighestClearedStage);
             trainingSelection.text = sim.Profile.HighestClearedStage < 1 ? "VENÇA A FASE 1" : GameplayHudModel.CampaignPosition(trainingStage);
             continueButton.GetComponentInChildren<TextMeshProUGUI>().text = sim.Profile.HighestClearedStage < driver.Economy.MaximumStage ? "CAMPANHA" : "TREINAR";
-            trainingButton.GetComponent<Button>().interactable = driver.IsReady && !sim.IsActive && sim.Profile.HighestClearedStage > 0;
+            trainingButton.GetComponent<Button>().interactable = driver.IsReady && sim.Profile.HighestClearedStage > 0;
             if (cleared && currentTab == "MINA")
                 menuBody.text = driver.IsSaveBlocked ? "Aguardando salvar para continuar. Seu progresso foi preservado."
                     : sim.LastClearSummary + (driver.CanContinueCampaign ? "\nPróxima fase..." : "");
@@ -1425,31 +1447,18 @@ namespace DigAndWonder
             HandleMomentEvent(e);
             if (e.Type == CombatEventType.EnemySpawned || e.Type == CombatEventType.BossSpawned) SyncEnemyVisuals();
             feedback.Handle(e);
-            int enemySlot = EnemySlot(e.EntityId);
-            if (enemySlot >= 0)
-            {
-                if (e.Type == CombatEventType.EnemyTelegraph) { enemySprites[enemySlot].PlayAttack(); enemyAnimators[enemySlot].PlayAttack(false); }
-                else if (e.Type == CombatEventType.Hit) { enemySprites[enemySlot].PlayImpact(); enemyAnimators[enemySlot].PlayImpact(); }
-                else if (e.Type == CombatEventType.EnemyDefeated) { enemySprites[enemySlot].PlayDeath(); enemyAnimators[enemySlot].PlayDeath(); }
-            }
+            HandleCombatFx(e, EnemySlot(e.EntityId));
             switch (e.Type)
             {
-                case CombatEventType.EnemySpawned: statusLabel.text = "UMA CRIATURA SURGIU!"; break;
                 case CombatEventType.DiscoveryAwarded: pendingDiscovery = (int)e.Amount; break;
-                case CombatEventType.BossSpawned: statusLabel.text = driver.Simulation.Run.CampaignStage % 10 == 5 ? "MINI-CHEFE E ESCOLTA À FRENTE!" : "GUARDIÃO À FRENTE!"; statusLabel.transform.DOPunchScale(new Vector3(0.18f, 0.18f, 0), 0.35f, 4, 0.65f); break;
-                case CombatEventType.SpecialStarted: combatLog.text = "ESPECIAL: " + driver.EquippedCharacter.DisplayName.ToUpperInvariant(); break;
-                case CombatEventType.SpecialStrike: combatLog.text = "IMPACTO ESPECIAL  •  " + Mathf.CeilToInt(e.Amount); break;
                 case CombatEventType.CharacterUnlocked:
                     CharacterCombatData reward = Array.Find(driver.CharacterCatalog, item => item.Id == e.Text);
                     lastCharacterReward = reward == null ? e.Text : reward.DisplayName.ToUpperInvariant();
                     break;
-                case CombatEventType.GoldAwarded: combatLog.text = "+" + Mathf.CeilToInt(e.Amount) + " ouro"; break;
-                case CombatEventType.CharacterExperienceAwarded: combatLog.text = "+" + Mathf.CeilToInt(e.Amount) + " XP para sua broca"; break;
-                case CombatEventType.CharacterLeveledUp: statusLabel.text = "SUA BROCA SUBIU PARA O NÍVEL " + Mathf.CeilToInt(e.Amount) + "!"; break;
-                case CombatEventType.UpgradePurchased: statusLabel.text = "MELHORIA COMPRADA — PROGRESSO SALVO"; break;
-                case CombatEventType.ChestAwarded: combatLog.text = "BAÚ DE FASE ENCONTRADO!"; break;
-                case CombatEventType.PlayerDefeated: currentTab = "MINA"; statusLabel.text = ""; OpenDefeatPopup(); break;
-                case CombatEventType.StageCleared: statusLabel.text = "FASE CONCLUÍDA!"; break;
+                case CombatEventType.CharacterLeveledUp: ShowStatus("SUA BROCA SUBIU PARA O NÍVEL " + Mathf.CeilToInt(e.Amount) + "!"); break;
+                case CombatEventType.UpgradePurchased: ShowStatus("MELHORIA COMPRADA — PROGRESSO SALVO"); break;
+                case CombatEventType.ChestAwarded: ShowStatus("BAÚ DE FASE ENCONTRADO!"); break;
+                case CombatEventType.PlayerDefeated: currentTab = "MINA"; ClearStatus(); OpenDefeatPopup(); break;
             }
             if (e.Type == CombatEventType.DrillAttack)
             {
@@ -1489,6 +1498,7 @@ namespace DigAndWonder
             CharacterCombatData character = driver.EquippedCharacter;
             if (character == null) return;
             var tint = new Color(character.TintR, character.TintG, character.TintB);
+            if (guidePortrait != null) guidePortrait.color = tint;
             if (drillFrames != null)
             {
                 drillFrames.GetComponent<Image>().color = tint;
@@ -1516,13 +1526,15 @@ namespace DigAndWonder
             autoToggleButton = auto.gameObject.AddComponent<Button>();
             autoToggleButton.targetGraphic = autoFace;
             autoToggleButton.onClick.AddListener(ToggleAutoAttack);
-            TextMeshProUGUI autoTitle = MakeLabel("Auto label", auto, "AUTO", 22, Ink, new Vector2(0.14f, 0.60f), new Vector2(0.86f, 0.92f), TextAlignmentOptions.Center);
+            RectTransform autoArt = ArtArea(autoFace);
+            TextMeshProUGUI autoTitle = MakeLabel("Auto label", autoArt, "AUTO", 22, Ink, new Vector2(0.14f, 0.59f), new Vector2(0.86f, 0.88f), TextAlignmentOptions.Center);
+            autoTitle.fontSizeMin = 12f;
             if (startFont != null) autoTitle.font = startFont;
             autoTitle.outlineWidth = 0f;
             // Capa cinza sobre a chave quando o ataque automático está desligado.
-            autoSwitchFace = MakeArtPanel("Auto switch off", auto, new Color(.30f, .35f, .40f), "hud_panel", .07f, .10f, .93f, .48f).GetComponent<Image>();
+            autoSwitchFace = MakeArtPanel("Auto switch off", autoArt, new Color(.30f, .35f, .40f), "hud_panel", .07f, .10f, .93f, .48f).GetComponent<Image>();
             autoSwitchFace.raycastTarget = false;
-            autoStateLabel = MakeLabel("Auto state", auto, "ON", 20, Cream, new Vector2(0.10f, 0.12f), new Vector2(0.56f, 0.46f), TextAlignmentOptions.Center);
+            autoStateLabel = MakeLabel("Auto state", autoArt, "ON", 20, Cream, new Vector2(0.10f, 0.12f), new Vector2(0.56f, 0.46f), TextAlignmentOptions.Center);
             autoStateLabel.outlineWidth = .2f;
             autoStateLabel.outlineColor = Ink;
 
@@ -1534,8 +1546,8 @@ namespace DigAndWonder
                 RectTransform slot = frame.rectTransform;
                 powerFaces[i] = frame;
                 powerIcons[i] = MakeIcon(slot, powers[i], 0.22f, 0.24f, 0.78f, 0.80f, Color.white);
-                MakePanel("Power state pill", slot, new Color(.02f, .05f, .08f, .88f), new Vector2(.16f, .02f), new Vector2(.84f, .26f), Vector2.zero, Vector2.zero).GetComponent<Image>().raycastTarget = false;
-                powerLabels[i] = MakeLabel("Power state", slot, "", 16, Cream, new Vector2(0.16f, 0.02f), new Vector2(0.84f, 0.26f), TextAlignmentOptions.Center);
+                MakePanel("Power state pill", slot, new Color(.02f, .05f, .08f, .88f), new Vector2(.12f, .02f), new Vector2(.88f, .30f), Vector2.zero, Vector2.zero).GetComponent<Image>().raycastTarget = false;
+                powerLabels[i] = MakeLabel("Power state", slot, "", 20, Cream, new Vector2(0.12f, 0.02f), new Vector2(0.88f, 0.30f), TextAlignmentOptions.Center);
                 powerLabels[i].outlineWidth = .25f;
                 powerLabels[i].outlineColor = Ink;
                 int powerIndex = i;
@@ -1543,21 +1555,36 @@ namespace DigAndWonder
             }
 
             Image force = MakeIconSprite(parent, ExtractedSprite("force_badge"), .712f, .363f, .978f, .415f, Color.white);
-            TextMeshProUGUI forceTitle = MakeLabel("Force title", force.rectTransform, "FORÇA", 18, Cream, new Vector2(.43f, .52f), new Vector2(.94f, .88f), TextAlignmentOptions.Center);
+            RectTransform forceArt = ArtArea(force);
+            TextMeshProUGUI forceTitle = MakeLabel("Force title", forceArt, "FORÇA", 18, Cream, new Vector2(.47f, .54f), new Vector2(.91f, .77f), TextAlignmentOptions.Center);
             forceTitle.outlineWidth = .2f;
             forceTitle.outlineColor = Ink;
-            forceValue = MakeLabel("Force value", force.rectTransform, "", 30, Gold, new Vector2(.43f, .10f), new Vector2(.94f, .56f), TextAlignmentOptions.Center);
+            forceValue = MakeLabel("Force value", forceArt, "", 28, Gold, new Vector2(.47f, .27f), new Vector2(.91f, .55f), TextAlignmentOptions.Center);
+            forceValue.fontSizeMin = 14f;
             if (startFont != null) forceValue.font = startFont;
             forceValue.outlineWidth = .2f;
             forceValue.outlineColor = Ink;
             RefreshAutoToggle();
         }
 
+        /// <summary>Área exatamente sobre o desenho de uma peça com preserveAspect, para os textos não saírem dela.</summary>
+        private RectTransform ArtArea(Image art)
+        {
+            RectTransform area = Region("Art area", art.transform, 0, 0, 1, 1);
+            if (art.sprite != null)
+            {
+                AspectRatioFitter fitter = area.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = art.sprite.rect.width / art.sprite.rect.height;
+            }
+            return area;
+        }
+
         private void ToggleAutoAttack()
         {
             bool enabled = driver == null || driver.Simulation == null || driver.Simulation.AutoAttackEnabled;
             driver?.SetAutoAttackEnabled(!enabled);
-            if (statusLabel != null && enabled) statusLabel.text = "MODO MANUAL: TOQUE NA BROCA PARA ATACAR";
+            if (enabled) ShowStatus("MODO MANUAL: TOQUE NA BROCA PARA ATACAR");
             RefreshAutoToggle();
         }
 
@@ -1633,7 +1660,7 @@ namespace DigAndWonder
         {
             if (index == 0)
             {
-                statusLabel.text = driver.TryActivateSpecial() ? "ESPECIAL ATIVADO" : "ESPECIAL AUTOMÁTICO — AGUARDE A RECARGA E UM ALVO";
+                ShowStatus(driver.TryActivateSpecial() ? "ESPECIAL ATIVADO" : "ESPECIAL AUTOMÁTICO — AGUARDE A RECARGA E UM ALVO");
                 return;
             }
             OpenProgression();
@@ -1671,11 +1698,12 @@ namespace DigAndWonder
             RectTransform rowForFeedback = null;
             RectTransform action = BuildUpgradeRow(content, title, GameplayHudModel.UpgradeIcon(kind), "", 0,
                 () => { bool bought = driver.Simulation.IsActive ? driver.TryPurchaseUpgrade(kind) : driver.TryPurchaseUpgradeAtBase(kind);
-                    statusLabel.text = bought ? title + " MELHORADO" : "REQUISITO, SALDO OU LIMITE NÃO ATENDIDO"; Refresh();
+                    ShowStatus(bought ? title + " MELHORADO" : "REQUISITO, SALDO OU LIMITE NÃO ATENDIDO"); Refresh();
                     if (bought) PlayPurchaseFeedback(rowForFeedback, upgradeViews[kind].Level); },
                 out Button button, out TextMeshProUGUI price);
             RectTransform row = (RectTransform)action.parent;
             rowForFeedback = row;
+            DecorateUpgradeRow(kind, row);
             TextMeshProUGUI value = row.Find("Upgrade value").GetComponent<TextMeshProUGUI>();
             Image face = row.GetComponent<Image>();
             Image lockIcon = MakeIcon(action, "lock", 0.02f, 0.25f, 0.16f, 0.75f, Cream);
@@ -1702,7 +1730,7 @@ namespace DigAndWonder
             // Ícone e nível dentro da moldura âmbar desenhada na peça (x 4–18%).
             MakeIcon(rowRect, icon, 0.060f, 0.38f, 0.162f, 0.88f, Color.white);
             TextMeshProUGUI levelLabel = MakeLabel("Upgrade level", rowRect, "NV. 0", 20, Cream,
-                new Vector2(0.048f, 0.13f), new Vector2(0.174f, 0.40f), TextAlignmentOptions.Center);
+                new Vector2(0.048f, 0.17f), new Vector2(0.174f, 0.40f), TextAlignmentOptions.Center);
             levelLabel.outlineWidth = 0.2f;
             levelLabel.outlineColor = Ink;
             upgradeLevelLabels[title] = levelLabel;

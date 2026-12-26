@@ -23,6 +23,7 @@ namespace DigAndWonder
         private Tween actionTween;
         private bool defeated;
         private bool walkRequested;
+        private bool heavyAttack;
 
         private void Awake()
         {
@@ -77,6 +78,7 @@ namespace DigAndWonder
             StopWalkTweens();
             actionTween?.Kill(false);
             RestoreBasePosition();
+            heavyAttack = heavy;
 
             float anticipation = heavy ? 7f : 4f;
             float lunge = heavy ? 18f : 12f;
@@ -96,7 +98,7 @@ namespace DigAndWonder
         /// <summary>Reação curta ao dano real, interrompendo a caminhada visual anterior.</summary>
         public void PlayImpact()
         {
-            if (defeated) return;
+            if (defeated || (heavyAttack && actionTween != null)) return;
             StopWalkTweens();
             actionTween?.Kill(false);
             RestoreBasePosition();

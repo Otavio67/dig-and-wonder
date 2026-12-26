@@ -17,14 +17,31 @@ namespace DigAndWonder
             UpgradeKind.CriticalChance, UpgradeKind.CriticalDamage, UpgradeKind.Special
         };
 
-        public static string DefeatAdvice(IdleCombatSimulation sim)
+        public static string DefeatAdvice(IdleCombatSimulation sim, string betterDrillName = null)
         {
             string kept = sim.LastDefeatGold > 0 ? "+" + Number(sim.LastDefeatGold) + " ouro pela tentativa. " : "Ouro e XP mantidos. ";
-            UpgradeKind preferred = sim.Run.ElapsedSeconds < 20 ? UpgradeKind.Health : UpgradeKind.Attack;
-            if (CanBuyUpgrade(sim.Profile, sim.Economy, preferred)) return kept + "Você já pode melhorar " + UpgradeTitle(preferred) + ".";
-            foreach (UpgradeKind kind in UpgradeOrder)
-                if (CanBuyUpgrade(sim.Profile, sim.Economy, kind)) return kept + "Você já pode melhorar " + UpgradeTitle(kind) + ".";
+            if (!string.IsNullOrWhiteSpace(betterDrillName))
+                return kept + "Sua " + betterDrillName + " é mais forte. Toque em TROCAR BROCA.";
+            if (TryRecommendUpgrade(sim.Profile, sim.Economy, out UpgradeKind kind)) return kept + "Você já pode melhorar " + UpgradeTitle(kind) + ".";
             return kept + (sim.Profile.HighestClearedStage > 0 ? "Treine uma fase vencida para ficar mais forte." : "Tente novamente para juntar ouro.");
+        }
+
+        /// <summary>Entre as compras possíveis: primeiro as nunca compradas, depois a mais barata; empate pela ordem do HUD.</summary>
+        public static bool TryRecommendUpgrade(GameSaveData profile, EconomyRules rules, out UpgradeKind kind)
+        {
+            kind = default;
+            bool found = false, bestNew = false;
+            int bestCost = 0;
+            foreach (UpgradeKind candidate in UpgradeOrder)
+            {
+                if (!CanBuyUpgrade(profile, rules, candidate)) continue;
+                int level = EconomyProgression.Level(profile, candidate);
+                bool isNew = level == 0;
+                int cost = rules.Upgrade(candidate).Cost(level);
+                if (found && (bestNew && !isNew || bestNew == isNew && cost >= bestCost)) continue;
+                kind = candidate; found = true; bestNew = isNew; bestCost = cost;
+            }
+            return found;
         }
 
         public static string Number(double value)
@@ -96,9 +113,37 @@ namespace DigAndWonder
         // Indicador de comparação do HUD: vida + dez vezes o DPS básico esperado.
         // Não participa dos cálculos de dano, recompensas ou dificuldade.
         public static double PowerRating(IdleCombatSimulation sim, CharacterCombatData character)
+            => PowerRating(sim.Profile, sim.Economy, character, sim.CurrentStats, sim.BasicHitsPerSecond);
+
+        /// <param name="baseHitsPerSecond">Golpes básicos por segundo, já com a cadência da broca.</param>
+        public static double PowerRating(GameSaveData profile, EconomyRules rules, CharacterCombatData character, DrillStats stats, float baseHitsPerSecond)
         {
-            double expectedCritical = 1 + sim.CurrentStats.CriticalChance * (sim.CurrentStats.CriticalMultiplier - 1);
-            return Math.Ceiling(sim.PlayerMaximumHealth + 10 * ShotDamage(sim, character) * sim.BasicHitsPerSecond * expectedCritical);
+            float shot = stats.AttackDamage * (character?.ProjectileDamageMultiplier ?? 1f) *
+                (1f + EconomyProgression.PowerBonus(profile, rules, character?.Id, AttackPowerKind.Serration));
+            double expectedCritical = 1 + stats.CriticalChance * (stats.CriticalMultiplier - 1);
+            return Math.Ceiling(stats.MaximumHealth + 10 * shot * baseHitsPerSecond * expectedCritical);
+        }
+
+        /// <summary>Força de qualquer broca. Sem posse, estima no nível 0 numa cópia; o perfil não é alterado.</summary>
+        public static double EstimatedPower(GameSaveData profile, EconomyRules rules, CharacterCombatData character,
+            float baseDamage, float baseHealth, int baseHitCount, float attackInterval)
+        {
+            if (CharacterProgression.Find(profile, character.Id) == null)
+            {
+                var probe = new GameSaveData
+                {
+                    AttackLevel = profile.AttackLevel, HealthLevel = profile.HealthLevel, SpecialLevel = profile.SpecialLevel,
+                    AttackSpeedLevel = profile.AttackSpeedLevel, CriticalChanceLevel = profile.CriticalChanceLevel,
+                    CriticalDamageLevel = profile.CriticalDamageLevel, RepairLevel = profile.RepairLevel
+                };
+                probe.Characters.Clear();
+                probe.Characters.Add(new CharacterProgressData { CharacterId = character.Id });
+                profile = probe;
+            }
+            DrillStats stats = EconomyProgression.Stats(profile, rules, character.Id, character.Experience ?? rules.Experience,
+                baseDamage, baseHealth, character);
+            float hits = (character.BasicHitCount > 0 ? character.BasicHitCount : baseHitCount) * stats.AttackSpeed / attackInterval;
+            return PowerRating(profile, rules, character, stats, hits);
         }
     }
 }
