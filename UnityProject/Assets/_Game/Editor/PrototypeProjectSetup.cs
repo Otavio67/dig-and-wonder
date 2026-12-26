@@ -71,7 +71,13 @@ namespace DigAndWonder.Editor
             if (scenes.Length == 0)
                 throw new System.InvalidOperationException("Nenhuma cena está habilitada para o build.");
 
-            BuildReport report = BuildPipeline.BuildPlayer(scenes, outputPath, BuildTarget.StandaloneWindows64, BuildOptions.None);
+            // -dwPlaytest gera a build de teste com controle remoto (PlaytestRemote) e save isolado.
+            bool playtest = System.Environment.GetCommandLineArgs().Contains("-dwPlaytest");
+            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = scenes, locationPathName = outputPath, target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone,
+                extraScriptingDefines = playtest ? new[] { "DW_PLAYTEST" } : new string[0]
+            });
             bool succeeded = report.summary.result == BuildResult.Succeeded;
             Debug.Log($"[DigAndWonderBuild] {report.summary.result}: {outputPath} ({report.summary.totalSize} bytes)");
             if (Application.isBatchMode) EditorApplication.Exit(succeeded ? 0 : 1);

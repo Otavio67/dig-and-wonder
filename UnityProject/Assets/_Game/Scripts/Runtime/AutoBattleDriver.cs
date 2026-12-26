@@ -89,6 +89,9 @@ namespace DigAndWonder
             string reviewDirectory=Environment.GetEnvironmentVariable("DW_UI_REVIEW_SAVE");
             if(!string.IsNullOrWhiteSpace(reviewDirectory))saveDirectory=reviewDirectory;
 #endif
+#if DW_PLAYTEST
+            saveDirectory=PlaytestRemote.SaveDirectory;
+#endif
             saveRepository = new AtomicSaveRepository(saveDirectory);
             bool recovered;
             bool hasValidSave = saveRepository.TryLoad(out GameSaveData profile, out recovered);
@@ -103,6 +106,9 @@ namespace DigAndWonder
             if (!hasValidSave)
             {
                 loadedProfile = CreateProfile();
+#if DW_PLAYTEST
+                PlaytestRemote.Seed(loadedProfile, Economy, characterExperienceRules[loadedProfile.EquippedCharacterId], CombatConfigurationFactory.Create(balance).Stages);
+#endif
                 return;
             }
 
